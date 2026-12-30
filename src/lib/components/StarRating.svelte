@@ -17,6 +17,7 @@
   let error = $state('');
   const id = $props.id();
   const display = $derived(preview ?? value ?? 0);
+  const rated = $derived(display > 0);
 
   async function save(next: number) {
     if (saving || readonly || next === (value ?? 0)) return;
@@ -53,7 +54,7 @@
 </script>
 
 <div class="star-rating-wrap">
-  <div class="star-rating {size}" style:color>
+  <div class:star-rating-unrated={!rated} class="star-rating {size}" style:color={rated ? color : undefined}>
     {#if readonly}
       <span class="star-list" role="img" aria-label={`${label}: ${value?.toFixed(1) ?? 'not rated'}${value ? ' out of 5' : ''}`}>
         {#each [1, 2, 3, 4, 5] as star}
