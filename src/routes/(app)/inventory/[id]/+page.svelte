@@ -2,17 +2,35 @@
   import FileUploader from "$lib/components/FileUploader.svelte";
   import StarRating from "$lib/components/StarRating.svelte";
   import ConfirmAction from "$lib/components/ConfirmAction.svelte";
+  import { Carousel } from "@skeletonlabs/skeleton-svelte";
+  import { BookImage } from "@lucide/svelte";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
-  let activePhotoId = $state<number | null>(null);
+  let carouselPage = $state(0);
+  let carouselInitialized = $state(false);
   const cats = ["color", "finish", "effect"] as const;
   const selected = $derived(data.selected);
-  const activePhoto = $derived(
-    selected.photos.find((photo) => photo.id === activePhotoId) ??
-      selected.photos.find((photo) => photo.cover) ??
-      selected.photos[0],
-  );
+
+  $effect(() => {
+    if (selected.photos.length === 0) {
+      carouselPage = 0;
+      carouselInitialized = false;
+      return;
+    }
+
+    if (!carouselInitialized) {
+      const coverIndex = selected.photos.findIndex((photo) => photo.cover);
+      carouselPage = coverIndex >= 0 ? coverIndex : 0;
+      carouselInitialized = true;
+    } else if (carouselPage >= selected.photos.length) {
+      carouselPage = selected.photos.length - 1;
+    }
+  });
+
+  function pageChanged(details: { page: number }) {
+    carouselPage = details.page;
+  }
 
   function ratingColor(username: string, active: boolean): string {
     if (!active) return "#6b7280";
@@ -102,57 +120,79 @@
   <div class="panel">
     <h2>Photos ({selected.photos.length})</h2>
     {#if selected.photos.length}
-      {#if activePhoto}
-        <img
-          class="detail-photo"
-          src={activePhoto.url}
-          alt={activePhoto.label || selected.name}
-        />
-        <p class="photo-caption">
-          Photo #{activePhoto.id || ""}
-          {activePhoto.cover ? "(COVER)" : ""}
-        </p>
-      {/if}
-      
-      {#if activePhoto}
-        <div class="button-row">
-          {#if !activePhoto.cover}
-            <form method="POST" action="?/setCover">
-              <input
-                type="hidden"
-                name="photoId"
-                value={activePhoto.id}
-              /><button class="btn-sm" type="submit">Set as Cover</button>
-            </form>
-          {/if}
-          <ConfirmAction
-            action="?/removePhoto"
-            fields={{ photoId: activePhoto.id }}
-            label="Remove Photo"
-            title="Remove photo?"
-            description="This permanently removes the selected photo."
-            confirmLabel="Remove Photo"
-          />
+      <Carousel
+        slideCount={selected.photos.length}
+        slidesPerPage={3}
+        spacing="8px"
+        loop
+        autoplay={{ delay: 5000 }}
+        allowMouseDrag
+        page={carouselPage}
+        onPageChange={pageChanged}
+      >
+        <div class="relative">
+          <Carousel.Control>
+            <Carousel.PrevTrigger
+              class="photo-carousel-control absolute top-[50%] left-2 z-10 btn-icon preset-filled translate-y-[-50%]"
+              aria-label="Previous photo"
+            >
+              <span aria-hidden="true">←</span>
+            </Carousel.PrevTrigger>
+            <Carousel.NextTrigger
+              class="photo-carousel-control absolute top-[50%] right-2 z-10 btn-icon preset-filled translate-y-[-50%]"
+              aria-label="Next photo"
+            >
+              <span aria-hidden="true">→</span>
+            </Carousel.NextTrigger>
+          </Carousel.Control>
+          <Carousel.ItemGroup>
+            {#each selected.photos as photo, index}
+              <Carousel.Item {index} class="photo-carousel-item">
+                <img
+                  class="detail-photo"
+                  src={photo.url}
+                  alt={photo.label || selected.name}
+                />
+                {#if !photo.cover}
+                  <form method="POST" action="?/setCover" class="photo-cover-action">
+                    <input type="hidden" name="photoId" value={photo.id} />
+                    <button
+                      class="badge-icon preset-tonal-surface"
+                      type="submit"
+                      aria-label={`Set photo ${photo.id} as cover`}
+                      title="Set as cover"
+                    >
+                      <BookImage size={12} />
+                    </button>
+                  </form>
+                {:else}
+                  <span
+                    class="badge-icon preset-tonal-surface photo-cover-current"
+                    aria-label={`Photo ${photo.id} is the cover`}
+                    title="Cover photo"
+                  >
+                    <BookImage size={12} />
+                  </span>
+                {/if}
+                <ConfirmAction
+                  action="?/removePhoto"
+                  fields={{ photoId: photo.id }}
+                  label="Remove"
+                  ariaLabel={`Remove photo ${photo.id}`}
+                  icon="x"
+                  buttonClass="photo-delete-action"
+                  title="Remove photo?"
+                  description="This permanently removes the selected photo."
+                  confirmLabel="Remove Photo"
+                />
+              </Carousel.Item>
+            {/each}
+          </Carousel.ItemGroup>
         </div>
-      {/if}
+      </Carousel>
     {:else}
       <div class="photo-empty">No photos yet</div>
     {/if}
-    <div class="photo-strip">
-        {#each selected.photos as photo}
-          <button
-            class={activePhoto?.id === photo.id
-              ? "photo-thumbnail active"
-              : "photo-thumbnail"}
-            type="button"
-            aria-label={`Show ${photo.label || "photo"}${photo.cover ? " (cover)" : ""}`}
-            aria-pressed={activePhoto?.id === photo.id}
-            onclick={() => (activePhotoId = photo.id)}
-          >
-            <img src={photo.url} alt="" />
-          </button>
-        {/each}
-      </div>
 
     <FileUploader
       id={selected.id}

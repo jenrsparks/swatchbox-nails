@@ -96,6 +96,6 @@
 	{/if}
 
 	<footer class="flex justify-end">
-		<button class="button primary" type="submit">Upload File</button>
+		<button class="button btn preset-filled-brand" type="submit">Upload File</button>
 	</footer>
 </form>

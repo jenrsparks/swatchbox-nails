@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
+  import { X } from '@lucide/svelte';
 
   interface Props {
     action: string;
@@ -11,13 +12,20 @@
     buttonClass?: string;
     ariaLabel?: string;
     disabled?: boolean;
+    icon?: 'x';
   }
 
-  let { action, fields, label, title, description, confirmLabel, buttonClass = 'btn-sm preset-tonal-error', ariaLabel, disabled = false }: Props = $props();
+  let { action, fields, label, title, description, confirmLabel, buttonClass = 'btn-sm preset-tonal-error', ariaLabel, disabled = false, icon }: Props = $props();
 </script>
 
 <Dialog role="alertdialog">
-  <Dialog.Trigger class={`btn ${buttonClass}`} aria-label={ariaLabel} {disabled}>{label}</Dialog.Trigger>
+  {#if icon === 'x'}
+    <Dialog.Trigger class={`badge-icon preset-filled-error-500 ${buttonClass}`} aria-label={ariaLabel} {disabled}>
+      <X size={12} strokeWidth={3} />
+    </Dialog.Trigger>
+  {:else}
+    <Dialog.Trigger class={`btn ${buttonClass}`} aria-label={ariaLabel} {disabled}>{label}</Dialog.Trigger>
+  {/if}
   <Portal>
     <Dialog.Backdrop class="dialog-backdrop" />
     <Dialog.Positioner class="dialog-positioner">
