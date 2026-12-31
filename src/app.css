@@ -784,6 +784,38 @@
   object-fit: contain;
 }
 
+.photo-carousel-item {
+  position: relative;
+}
+
+.photo-cover-action {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  z-index: 10;
+}
+
+
+.photo-cover-current {
+  bottom: 0.5rem;
+  left: 0.5rem;
+  position: absolute;
+  z-index: 10;
+  color: var(--sb-accent);
+}
+
+.photo-delete-action {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 10;
+}
+
+.photo-carousel-control {
+  border-radius: 9999px;
+  opacity: 0.9;
+}
+
 .photo-strip {
   display: flex;
   gap: 0.375rem;
@@ -887,7 +919,7 @@
 }
 
 .personal-note {
-  @apply card preset-filled-surface-100-900;
+  /* @apply card ; */
   margin-top: 0.75rem;
   padding: 0.75rem;
 }
