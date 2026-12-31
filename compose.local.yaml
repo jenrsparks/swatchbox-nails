@@ -1,0 +1,27 @@
+services:
+  swatchbox:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    image: swatchbox:dev
+    restart: unless-stopped
+    ports:
+      - "${PORT:-5173}:5173"
+    environment:
+      NODE_ENV: development
+      DATA_DIR: /data
+      BACKUP_DIR: /backups
+      ORIGIN: "${ORIGIN:-http://localhost:${PORT:-5173}}"
+      LOG_DEBUG: "${LOG_DEBUG:-false}"
+      LOG_MAX_AGE_DAYS: "${LOG_MAX_AGE_DAYS:-14}"
+      LOG_MAX_SIZE_MB: "${LOG_MAX_SIZE_MB:-20}"
+      BACKUP_TIME: "${BACKUP_TIME:-02:00}"
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - swatchbox-data:/data
+      - ./backups:/backups
+      - ./:/usr/src/app
+      - /usr/src/app/node_modules   # anonymous volume preserves container's node_modules
+
+volumes:
+  swatchbox-data:

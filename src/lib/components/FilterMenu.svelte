@@ -7,10 +7,11 @@
     label: string;
     items: string[];
     selected: string[];
+    formId: string;
     onChange: () => void;
   }
 
-  let { category, label, items, selected, onChange }: Props = $props();
+  let { category, label, items, selected, formId, onChange }: Props = $props();
   let choices = $state(untrack(() => [...selected]));
 
   $effect(() => {
@@ -24,12 +25,12 @@
 </script>
 
 {#each choices as value}
-  <input type="hidden" name={category} {value} />
+  <input type="hidden" name={category} {value} form={formId} />
 {/each}
 <Popover>
   <Popover.Trigger class="btn filter-trigger">
     {label}
-    {#if choices.length}<span class="preset-tonal filter-count">{choices.length}</span>{/if}
+    {#if choices.length}<span class="muted filter-count">{choices.length}</span>{/if}
     <span aria-hidden="true">▾</span>
   </Popover.Trigger>
   <Portal>
