@@ -57,7 +57,7 @@
   });
 </script>
 
-<svelte:head><title>Swatchbox</title></svelte:head>
+<svelte:head><title>SwatchBox</title></svelte:head>
 <svelte:window
   onkeydown={(event) => {
     if (event.key === 'Escape') {
@@ -69,16 +69,27 @@
 
 <div class="app-frame">
   <aside class="sidebar-rail" aria-label="Primary Sidebar">
-    <a class="sidebar-brand" href="/"><span class="diamond">◈</span> <span>Swatchbox</span></a>
+    <a class="sidebar-brand" href="/"><span class="diamond">◈</span> <span>SwatchBox</span></a>
     <a class="btn preset-filled-primary-500 button primary" href="/?screen=form">+ Add Polish</a>
 
     <nav class="sidebar-nav" aria-label="Main Navigation">
       <a href="/">Inventory</a>
       <a href="/?screen=brands">Brands</a>
       <a href="/?screen=taxonomy">Tags &amp; Types</a>
-      <hr />
-      <a href="/?screen=admin">Admin &amp; Users</a>
-      <a href="/?screen=logs">Operational Logs</a>
+      {#if data.user.role === 'admin'}
+        <div class="sidebar-facets"></div>
+        {#if data.user.adminMode}
+          <form method="POST" action="/?/disableAdmin">
+            <button type="submit" class="chip admin-badge on">Admin: ON</button>
+          </form>
+          <a href="/?screen=admin">Admin &amp; Users</a>
+          <a href="/?screen=logs">Operational Logs</a>
+        {:else}
+          <button type="button" class="chip admin-badge" onclick={() => { adminPromptError = ''; adminPromptOpen = true; }}>
+            Admin: OFF
+          </button>
+        {/if}
+      {/if}
     </nav>
 
     <div id="sidebar-facets-slot" class="sidebar-facets"></div>
@@ -89,20 +100,9 @@
           {theme === 'dark' ? '☼ Light' : '☾ Dark'}
         </button>
         <span class="user-pill">{data.user.username}</span>
-        {#if data.user.role === 'admin'}
-          {#if data.user.adminMode}
-            <form method="POST" action="/?/disableAdmin">
-              <button type="submit" class="admin-badge on">Admin: ON</button>
-            </form>
-          {:else}
-            <button type="button" class="chip preset-tonal" onclick={() => { adminPromptError = ''; adminPromptOpen = true; }}>
-              Admin: OFF
-            </button>
-          {/if}
-        {/if}
       </div>
       <form method="POST" action="/login?/logout">
-        <button class="btn preset-outlined-primary-500" type="submit">Sign Out</button>
+        <button class="btn btn-xs preset-filled-primary-500" type="submit">Sign Out</button>
       </form>
     </div>
   </aside>
@@ -118,7 +118,7 @@
       >
         ☰
       </button>
-      <a class="sidebar-brand" href="/"><span class="diamond">◈</span> <span>Swatchbox</span></a>
+      <a class="sidebar-brand" href="/"><span class="diamond">◈</span> <span>SwatchBox</span></a>
       <a class="btn preset-filled-primary-500 button primary" href="/?screen=form">+ Add</a>
     </header>
 
@@ -126,28 +126,41 @@
       <button class="drawer-backdrop" aria-label="Close navigation" onclick={() => (drawerOpen = false)}></button>
       <div class="drawer" role="dialog" aria-modal="true" aria-label="Main Navigation">
         <div class="drawer-head">
-          <span class="sidebar-brand"><span class="diamond">◈</span> <span>Swatchbox</span></span>
+          <span class="sidebar-brand"><span class="diamond">◈</span> <span>SwatchBox</span></span>
           <button class="drawer-close" type="button" aria-label="Close Menu" onclick={() => (drawerOpen = false)}>×</button>
         </div>
-        <a class="btn preset-filled-primary-500 button primary" href="/?screen=form" onclick={() => (drawerOpen = false)}>+ Add Polish</a>
         <div class="sidebar-nav">
           <a href="/" onclick={() => (drawerOpen = false)}>Inventory</a>
           <a href="/?screen=brands" onclick={() => (drawerOpen = false)}>Brands</a>
           <a href="/?screen=taxonomy" onclick={() => (drawerOpen = false)}>Tags &amp; Types</a>
-          <hr />
-          <a href="/?screen=admin" onclick={() => (drawerOpen = false)}>Admin &amp; Users</a>
-          <a href="/?screen=logs" onclick={() => (drawerOpen = false)}>Operational Logs</a>
+
+          {#if data.user.role === 'admin'}
+            <div class="sidebar-facets"></div>
+            {#if data.user.adminMode}
+              <form method="POST" action="/?/disableAdmin">
+                <button type="submit" class="chip admin-badge on" >Admin: ON</button>
+              </form>
+              <a href="/?screen=admin">Admin &amp; Users</a>
+              <a href="/?screen=logs">Operational Logs</a>
+            {:else}
+              <button type="button" class="chip admin-badge" onclick={() => { adminPromptError = ''; adminPromptOpen = true; }}>
+                Admin: OFF
+              </button>
+            {/if}
+          {/if}
+
         </div>
         <div id="mobile-facets-slot" class="sidebar-facets"></div>
-        <form method="POST" action="/login?/logout">
-          <button class="btn preset-outlined-primary-500" type="submit">Sign Out</button>
-        </form>
         <footer>
           <div class="sidebar-meta">
             <button class="quiet" type="button" onclick={toggleTheme}>
               {theme === 'dark' ? '☼ Light' : '☾ Dark'}
             </button>
-            <span>Signed in as <strong>{data.user.username}</strong></span>
+            <span>Signed in as <strong>{data.user.username}</strong>
+            </span>
+            <form method="POST" action="/login?/logout">
+              <button class="btn btn-xs preset-filled-primary-500" type="submit">Sign Out</button>
+            </form>
           </div>
         </footer>
       </div>

@@ -101,7 +101,7 @@
 </script>
 
 <svelte:head>
-  <title>{data.screen === 'inventory' ? 'Shared Inventory' : data.screen} · Swatchbox</title>
+  <title>{data.screen === 'inventory' ? 'Inventory' : data.screen} · SwatchBox</title>
 </svelte:head>
 
 {#if form?.message}<p class="banner danger" role="alert">{form.message}</p>{/if}
@@ -109,10 +109,9 @@
 {#if data.screen === 'inventory'}
   <section class="page-heading">
     <div>
-      <h1>Shared Inventory</h1>
+      <h1>Inventory</h1>
       <p class="muted">
-        <span class="mono">{data.inventory.length} / {data.totalPolishes}</span> polishes · Showing {data.user.username}’s rating
-      </p>
+        <span class="mono">{data.inventory.length} / {data.totalPolishes}</span> entries</p>
     </div>
     <form id="inventory-filter-form" method="GET" bind:this={filterForm} class="inline-form" onsubmit={(event) => { event.preventDefault(); void applyFilters(); }}>
       <input type="hidden" name="screen" value="inventory" />
@@ -123,8 +122,8 @@
         <option value="myrating_desc" selected={data.filters.sort === 'myrating_desc'}>My Rating (High → Low)</option>
         <option value="myrating_asc" selected={data.filters.sort === 'myrating_asc'}>My Rating (Low → High)</option>
       </select>
-      <button class="button" type="submit">Apply</button>
-      <a class="button" href="/">Reset</a>
+      <button class="btn btn-sm preset-filled-surface-100-900" type="submit">Apply</button>
+      <a class="btn btn-sm preset-filled-surface-50-950" href="/">Reset</a>
     </form>
   </section>
 
@@ -138,7 +137,7 @@
       name="q"
       form="inventory-filter-form"
       value={data.filters.search}
-      placeholder="Search name, brand, notes, #ID, collection ID"
+      placeholder="Search name, brand, notes, collection ID"
       aria-label="Search inventory"
       oninput={searchChanged}
     />
@@ -448,8 +447,6 @@
       Admin Mode is off. Account actions are locked.
       {#if data.user.role === 'admin'}<button class="btn-sm" type="button" onclick={openAdminPrompt}>Enable Admin Mode</button>{/if}
     </p>
-  {:else}
-    <p class="banner success">Admin Mode is on for this session.</p>
   {/if}
   <section class="panel">
     <h2>Household Accounts</h2>

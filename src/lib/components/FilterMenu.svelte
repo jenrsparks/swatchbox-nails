@@ -30,7 +30,7 @@
 <Popover>
   <Popover.Trigger class="btn filter-trigger">
     {label}
-    {#if choices.length}<span class="preset-tonal filter-count">{choices.length}</span>{/if}
+    {#if choices.length}<span class="muted filter-count">{choices.length}</span>{/if}
     <span aria-hidden="true">▾</span>
   </Popover.Trigger>
   <Portal>

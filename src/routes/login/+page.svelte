@@ -19,14 +19,14 @@
 </script>
 
 <svelte:head>
-  <title>Sign in · Swatchbox</title>
+  <title>Sign in · SwatchBox</title>
   <meta name="description" content="Shared household nail polish inventory" />
 </svelte:head>
 
 <main class="login-page">
   <section class="card login-card">
     <header class="login-head">
-      <a class="brand-mark" href="/login" aria-label="Swatchbox home">◈ <strong>Swatchbox</strong></a>
+      <a class="brand-mark" href="/login" aria-label="SwatchBox home">◈ <strong>SwatchBox</strong></a>
       <button class="quiet" type="button" aria-label="Toggle light or dark theme" onclick={toggleTheme}>
         {theme === 'dark' ? '☼ Light' : '☾ Dark'}
       </button>
