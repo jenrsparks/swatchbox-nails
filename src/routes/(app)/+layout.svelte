@@ -102,7 +102,7 @@
         {/if}
       </div>
       <form method="POST" action="/login?/logout">
-        <button class="btn preset-outlined-error-500 w-full" type="submit">Sign Out</button>
+        <button class="btn preset-outlined-primary-500" type="submit">Sign Out</button>
       </form>
     </div>
   </aside>
@@ -140,7 +140,7 @@
         </div>
         <div id="mobile-facets-slot" class="sidebar-facets"></div>
         <form method="POST" action="/login?/logout">
-          <button class="btn preset-outlined-error-500 w-full" type="submit">Sign Out</button>
+          <button class="btn preset-outlined-primary-500" type="submit">Sign Out</button>
         </form>
         <footer>
           <div class="sidebar-meta">
