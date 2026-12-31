@@ -114,7 +114,7 @@
         <span class="mono">{data.inventory.length} / {data.totalPolishes}</span> polishes · Showing {data.user.username}’s rating
       </p>
     </div>
-    <form method="GET" bind:this={filterForm} class="inline-form" onsubmit={(event) => { event.preventDefault(); void applyFilters(); }}>
+    <form id="inventory-filter-form" method="GET" bind:this={filterForm} class="inline-form" onsubmit={(event) => { event.preventDefault(); void applyFilters(); }}>
       <input type="hidden" name="screen" value="inventory" />
       <select name="sort" aria-label="Sort inventory" onchange={applyFilters}>
         <option value="name" selected={data.filters.sort === 'name'}>Name A–Z</option>
@@ -136,7 +136,7 @@
       style="flex: 1 1 220px;"
       type="search"
       name="q"
-      form={filterForm?.id}
+      form="inventory-filter-form"
       value={data.filters.search}
       placeholder="Search name, brand, notes, #ID, collection ID"
       aria-label="Search inventory"
@@ -144,7 +144,7 @@
     />
     <div class="inline-form">
       {#each filterMenus as filter}
-        <FilterMenu {...filter} onChange={applyFilters} />
+        <FilterMenu {...filter} formId="inventory-filter-form" onChange={applyFilters} />
       {/each}
     </div>
   </div>
@@ -166,8 +166,7 @@
             <div class="tile-brand">{polish.brand}</div>
             <div class="tile-meta">
               <span class="preset-tonal badge">{polish.type}</span>
-              <span class="preset-tonal badge mono">#{polish.id}</span>
-              {#if polish.collectionId}<span class="preset-tonal badge mono">{polish.collectionId}</span>{/if}
+              {#if polish.collectionId}<span class="preset-tonal badge mono">#{polish.collectionId}</span>{/if}
             </div>
             <StarRating polishId={polish.id} value={polish.myRating} label={`Your rating for ${polish.name}`} />
           </div>
@@ -271,9 +270,8 @@
       <div class="detail-top">
         <div>
           <div class="tile-meta">
-            <span class="preset-tonal badge mono">#{selected.id}</span>
-            {#if selected.collectionId}<span class="preset-tonal badge mono">{selected.collectionId}</span>{/if}
             <span class="preset-tonal badge">{selected.type}</span>
+            {#if selected.collectionId}<span class="preset-tonal badge mono">#{selected.collectionId}</span>{/if}
           </div>
           <h1>{selected.name}</h1>
           <p class="tile-brand">{selected.brand}</p>
@@ -328,7 +326,7 @@
         </div>
       {/each}
       <section class="personal-note">
-        <h2>Personal Note <span class="muted">(Only visible to {data.user.username})</span></h2>
+        <h2>Personal Note <span class="muted">(Private)</span></h2>
         <form method="POST" action="/?/savePersonalNote">
           <input type="hidden" name="polishId" value={selected.id} />
           <textarea name="note" rows="4" placeholder="Private note only you can see">{selected.personalNote}</textarea>

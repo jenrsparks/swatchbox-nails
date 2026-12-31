@@ -429,20 +429,18 @@
 
 .polish-tile,
 .panel {
-  background: var(--sb-card);
-  border: 1px solid var(--sb-line);
-  border-radius: var(--radius-container);
-  min-width: 0;
+  @apply card w-full p-4;
 }
 
 .polish-tile {
+  @apply preset-filled-surface-100-900;
   padding: 0.6rem;
   overflow: hidden;
   transition: border-color 0.15s ease;
 }
 
 .polish-tile:hover {
-  border-color: var(--sb-accent);
+  @apply preset-filled-surface-200-800;
 }
 
 .swatch-box {
@@ -469,10 +467,6 @@
   height: 100%;
   object-fit: cover;
   transition: transform 0.2s ease;
-}
-
-.polish-tile:hover .swatch-box img {
-  transform: scale(1.02);
 }
 
 .photo-count {
@@ -843,7 +837,7 @@
 }
 
 .personal-note {
-  @apply card preset-outlined-primary-500;
+  @apply card preset-filled-surface-100-900;
   margin-top: 0.75rem;
   padding: 0.75rem;
 }

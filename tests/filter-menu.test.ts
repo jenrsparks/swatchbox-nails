@@ -8,10 +8,11 @@ afterEach(cleanup);
 it('submits each selected value and clears the category', async () => {
   const onChange = vi.fn();
   const form = document.createElement('form');
+  form.id = 'inventory-filter-form';
   document.body.append(form);
   render(FilterMenu, {
     target: form,
-    props: { category: 'brand', label: 'Brand', items: ['One', 'Two'], selected: [], onChange }
+    props: { category: 'brand', label: 'Brand', items: ['One', 'Two'], selected: [], formId: 'inventory-filter-form', onChange }
   });
   await fireEvent.click(screen.getByRole('button', { name: 'Brand' }));
   await fireEvent.click(await screen.findByRole('checkbox', { name: 'One' }));
