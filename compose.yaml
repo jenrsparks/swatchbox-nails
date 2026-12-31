@@ -16,7 +16,7 @@ services:
       BACKUP_TIME: "${BACKUP_TIME:-02:00}"
     volumes:
       - swatchbox-data:/data
-      - ./backups:/backups
+      - /share/swatchbox_backups:/backups
 
 volumes:
   swatchbox-data:
