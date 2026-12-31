@@ -14,7 +14,7 @@ it('shows a removable chip and opens an editable rename form on demand', async (
   const input = screen.getByRole('textbox', { name: 'Rename glitter' });
   await waitFor(() => expect(document.activeElement).toBe(input));
   const form = input.closest('form');
-  expect(form?.getAttribute('action')).toBe('/?/renameTag');
+  expect(form?.getAttribute('action')).toBe('?/renameTag');
   expect(form && new FormData(form).get('id')).toBe('12');
   expect(form && new FormData(form).get('name')).toBe('glitter');
 

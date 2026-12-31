@@ -69,21 +69,21 @@
 
 <div class="app-frame">
   <aside class="sidebar-rail" aria-label="Primary Sidebar">
-    <a class="sidebar-brand" href="/"><span class="diamond">◈</span> <span>SwatchBox</span></a>
-    <a class="btn preset-filled-primary-500 button primary" href="/?screen=form">+ Add Polish</a>
+    <a class="sidebar-brand" href="/inventory"><span class="diamond">◈</span> <span>SwatchBox</span></a>
+    <a class="btn preset-filled-primary-500 button primary" href="/inventory/new">+ Add Polish</a>
 
     <nav class="sidebar-nav" aria-label="Main Navigation">
-      <a href="/">Inventory</a>
-      <a href="/?screen=brands">Brands</a>
-      <a href="/?screen=taxonomy">Tags &amp; Types</a>
+      <a href="/inventory">Inventory</a>
+      <a href="/brands">Brands</a>
+      <a href="/taxonomy">Tags &amp; Types</a>
       {#if data.user.role === 'admin'}
         <div class="sidebar-facets"></div>
         {#if data.user.adminMode}
           <form method="POST" action="/?/disableAdmin">
             <button type="submit" class="chip admin-badge on">Admin: ON</button>
           </form>
-          <a href="/?screen=admin">Admin &amp; Users</a>
-          <a href="/?screen=logs">Operational Logs</a>
+          <a href="/admin">Admin &amp; Users</a>
+          <a href="/admin/logs">Operational Logs</a>
         {:else}
           <button type="button" class="chip admin-badge" onclick={() => { adminPromptError = ''; adminPromptOpen = true; }}>
             Admin: OFF
@@ -118,8 +118,8 @@
       >
         ☰
       </button>
-      <a class="sidebar-brand" href="/"><span class="diamond">◈</span> <span>SwatchBox</span></a>
-      <a class="btn preset-filled-primary-500 button primary" href="/?screen=form">+ Add</a>
+      <a class="sidebar-brand" href="/inventory"><span class="diamond">◈</span> <span>SwatchBox</span></a>
+      <a class="btn preset-filled-primary-500 button primary" href="/inventory/new">+ Add</a>
     </header>
 
     {#if drawerOpen}
@@ -130,9 +130,9 @@
           <button class="drawer-close" type="button" aria-label="Close Menu" onclick={() => (drawerOpen = false)}>×</button>
         </div>
         <div class="sidebar-nav">
-          <a href="/" onclick={() => (drawerOpen = false)}>Inventory</a>
-          <a href="/?screen=brands" onclick={() => (drawerOpen = false)}>Brands</a>
-          <a href="/?screen=taxonomy" onclick={() => (drawerOpen = false)}>Tags &amp; Types</a>
+          <a href="/inventory" onclick={() => (drawerOpen = false)}>Inventory</a>
+          <a href="/brands" onclick={() => (drawerOpen = false)}>Brands</a>
+          <a href="/taxonomy" onclick={() => (drawerOpen = false)}>Tags &amp; Types</a>
 
           {#if data.user.role === 'admin'}
             <div class="sidebar-facets"></div>
@@ -140,8 +140,8 @@
               <form method="POST" action="/?/disableAdmin">
                 <button type="submit" class="chip admin-badge on" >Admin: ON</button>
               </form>
-              <a href="/?screen=admin">Admin &amp; Users</a>
-              <a href="/?screen=logs">Operational Logs</a>
+              <a href="/admin">Admin &amp; Users</a>
+              <a href="/admin/logs">Operational Logs</a>
             {:else}
               <button type="button" class="chip admin-badge" onclick={() => { adminPromptError = ''; adminPromptOpen = true; }}>
                 Admin: OFF
