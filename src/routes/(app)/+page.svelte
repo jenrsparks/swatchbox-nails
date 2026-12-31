@@ -1,5 +1,7 @@
 <script lang="ts">
   import TagPicker from '$lib/components/TagPicker.svelte';
+  import FileUploader from '$lib/components/FileUploader.svelte';
+
   import FilterMenu from '$lib/components/FilterMenu.svelte';
   import StarRating from '$lib/components/StarRating.svelte';
   import ConfirmAction from '$lib/components/ConfirmAction.svelte';
@@ -257,13 +259,15 @@
       {:else}
         <div class="photo-empty">No photos yet</div>
       {/if}
-      <form method="POST" action="/?/uploadPhoto" enctype="multipart/form-data" class="upload-form">
-        <input type="hidden" name="polishId" value={selected.id} />
-        <label>Add Photo <input type="file" name="image" accept="image/*,.heic,.heif" required /></label>
-        <p class="muted">Maximum 25 MB. Images are resized to 2,048 px and stripped of metadata; the original is not retained.</p>
-        <button class="button primary" type="submit">Upload Photo</button>
-      </form>
-    </div>
+        <FileUploader
+            id={selected.id}
+            idName="polishId"
+            maxFiles={10} 
+            action = "?/uploadPhoto"
+            accept="image/*,.heic,.heif"
+            message="Maximum 25 MB. Images are resized to 2048 px and stripped of metadata; the original is not retained."
+          />
+          </div>
 
     <div class="panel">
       <div class="detail-top">

@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+
 @import '@skeletonlabs/skeleton';
 @import '@skeletonlabs/skeleton-svelte';
 @import '@skeletonlabs/skeleton/themes/vintage';
@@ -823,6 +825,7 @@
 }
 
 .upload-form {
+  @apply card bg-surface-100-900 mx-auto w-full max-w-md space-y-4 p-4;
   display: grid;
   gap: 0.5rem;
   padding-top: 0.5rem;
@@ -1063,4 +1066,10 @@ th {
   .taxonomy-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.upload-dropzone {
+  border: 1px dashed var(--sb-line);
+  padding: 0.5rem;
+  margin: 0;
 }
