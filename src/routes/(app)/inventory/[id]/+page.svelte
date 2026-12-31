@@ -9,8 +9,16 @@
   let { data }: PageProps = $props();
   let carouselPage = $state(0);
   let carouselInitialized = $state(false);
+  let personalNoteEditing = $state(false);
   const cats = ["color", "finish", "effect"] as const;
   const selected = $derived(data.selected);
+  let personalNoteDraft = $state("");
+
+  $effect(() => {
+    if (!personalNoteEditing) {
+      personalNoteDraft = selected.personalNote;
+    }
+  });
 
   $effect(() => {
     if (selected.photos.length === 0) {
@@ -37,6 +45,16 @@
     if (username.toLocaleLowerCase() === "mike") return "#2a6f7f";
     if (username.toLocaleLowerCase() === "jen") return "#b56576";
     return "#6b7280";
+  }
+
+  function startPersonalNoteEdit() {
+    personalNoteDraft = selected.personalNote;
+    personalNoteEditing = true;
+  }
+
+  function cancelPersonalNoteEdit() {
+    personalNoteDraft = selected.personalNote;
+    personalNoteEditing = false;
   }
 </script>
 
@@ -103,17 +121,38 @@
       <p>{selected.notes || "No shared notes."}</p>
     </div>
 
-    <h2>Personal Note <span class="muted">(Private)</span></h2>
-    <form method="POST" action="?/savePersonalNote">
-      <input type="hidden" name="polishId" value={selected.id} />
-      <textarea
-        name="note"
-        rows="4"
-        placeholder="Private note only you can see"
-        >{selected.personalNote}</textarea
-      >
-      <button class="button primary" type="submit">Save Note</button>
-    </form>
+    <hr/>
+    <div class="flex items-center justify-between gap-3">
+      <h2>Personal Note <span class="muted">(Private)</span></h2>
+      {#if !personalNoteEditing}
+        <button
+          class="btn btn-sm preset-outlined-surface-200-800"
+          type="button"
+          onclick={startPersonalNoteEdit}
+        >
+          Edit
+        </button>
+      {/if}
+    </div>
+
+    {#if personalNoteEditing}
+      <form method="POST" action="?/savePersonalNote" class="personal-note form-stack">
+        <input type="hidden" name="polishId" value={selected.id} />
+        <textarea
+          name="note"
+          rows="4"
+          maxlength="10000"
+          placeholder="Private note only you can see"
+          bind:value={personalNoteDraft}
+        ></textarea>
+        <div class="flex items-center gap-2">
+          <button class="button btn primary preset-filled-brand" type="submit">Save Note</button>
+          <button class="button" type="button" onclick={cancelPersonalNoteEdit}>Cancel</button>
+        </div>
+      </form>
+    {:else}
+      <p>{selected.personalNote || "No personal note."}</p>
+    {/if}
 
   </div>
 
