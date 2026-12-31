@@ -43,7 +43,7 @@
 	}
 </script>
 
-<form {action} method="POST" enctype="multipart/form-data" class="upload-form panel">
+<form {action} method="POST" enctype="multipart/form-data" class="panel">
 	<input type="hidden" name={idName} value={id} />
 
 	<FileUpload

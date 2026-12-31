@@ -887,7 +887,7 @@
 }
 
 .personal-note {
-  @apply card preset-filled-surface-100-900;
+  /* @apply card ; */
   margin-top: 0.75rem;
   padding: 0.75rem;
 }

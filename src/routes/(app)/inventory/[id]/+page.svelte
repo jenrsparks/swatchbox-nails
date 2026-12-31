@@ -24,7 +24,21 @@
 
 <svelte:head><title>{selected.name} · SwatchBox</title></svelte:head>
 
-<a class="button back" href="/inventory">← Back to Inventory</a>
+<div class="flex items-center justify-between gap-3">
+  <a class="btn btn-sm back" href="/inventory">← Back to Inventory</a>
+  <div class="button-row flex items-center gap-2">
+    <a class="btn btn-sm" href={`/inventory/${selected.id}/edit`}>Edit</a>
+    <ConfirmAction
+      action="?/deletePolish"
+      fields={{ id: selected.id }}
+      label="Delete"
+      title={`Delete #${selected.id} ${selected.name}?`}
+      description="This permanently removes the polish, its photos and ratings. Its ID will not be reused."
+      confirmLabel="Delete Permanently"
+    />
+  </div>
+</div>
+
 <section class="detail-grid">
   <div class="panel">
     <div class="detail-top">
@@ -51,42 +65,38 @@
         </div>
         <p class="tile-brand">{selected.brand}</p>
       </div>
-      <div class="button-row">
-        <a class="btn-sm" href={`/inventory/${selected.id}/edit`}>Edit</a>
-        <ConfirmAction
-          action="?/deletePolish"
-          fields={{ id: selected.id }}
-          label="Delete"
-          title={`Delete #${selected.id} ${selected.name}?`}
-          description="This permanently removes the polish, its photos and ratings. Its ID will not be reused."
-          confirmLabel="Delete Permanently"
-        />
-      </div>
     </div>
-    {#each cats as category}
-      <p>
-        <strong>{category[0].toUpperCase() + category.slice(1)}:</strong>
-        {#each selected.tags[category] as tag}<span class="preset-tonal badge">
-            {tag}
-          </span>{:else}—{/each}
-      </p>
-    {/each}
-    <h2>Shared Notes</h2>
-    <p>{selected.notes || "No shared notes."}</p>
-    <hr />
-    <section class="personal-note">
-      <h2>Personal Note <span class="muted">(Private)</span></h2>
-      <form method="POST" action="?/savePersonalNote">
-        <input type="hidden" name="polishId" value={selected.id} />
-        <textarea
-          name="note"
-          rows="4"
-          placeholder="Private note only you can see"
-          >{selected.personalNote}</textarea
-        >
-        <button class="button primary" type="submit">Save Note</button>
-      </form>
-    </section>
+    <div class="grid auto-cols-fr grid-flow-col gap-4 min-w-0 mb-6">
+      {#each cats as category}
+        <div class="min-w-0 space-y-1">
+          <strong class="block">{category[0].toUpperCase() + category.slice(1)}:</strong>
+          <div class="flex flex-wrap gap-1">
+            {#each selected.tags[category] as tag}
+              <span class="badge preset-tonal whitespace-nowrap">{tag}</span>
+            {:else}
+              <span>—</span>
+            {/each}
+          </div>
+        </div>
+      {/each}
+    </div>
+    <div class="mb-6">
+      <h2>Shared Notes</h2>
+      <p>{selected.notes || "No shared notes."}</p>
+    </div>
+
+    <h2>Personal Note <span class="muted">(Private)</span></h2>
+    <form method="POST" action="?/savePersonalNote">
+      <input type="hidden" name="polishId" value={selected.id} />
+      <textarea
+        name="note"
+        rows="4"
+        placeholder="Private note only you can see"
+        >{selected.personalNote}</textarea
+      >
+      <button class="button primary" type="submit">Save Note</button>
+    </form>
+
   </div>
 
   <div class="panel">
