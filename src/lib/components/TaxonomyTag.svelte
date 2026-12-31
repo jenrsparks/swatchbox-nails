@@ -27,7 +27,7 @@
 </script>
 
 {#if editing}
-  <form method="POST" action="/?/renameTag" class="inline-form tag-edit">
+  <form method="POST" action="?/renameTag" class="inline-form tag-edit">
     <input type="hidden" name="id" value={id} />
     <input bind:this={input} name="name" value={name} aria-label={`Rename ${name}`} required onkeydown={(event) => {
       if (event.key === 'Escape') {
@@ -41,6 +41,6 @@
 {:else}
   <span class="tag-chip">
     <button bind:this={renameButton} class="tag-rename" type="button" aria-label={`Rename ${name}`} title="Rename tag" onclick={startEditing}>{name}</button>
-    <ConfirmAction action="/?/deleteTag" fields={{ id }} label="×" ariaLabel={`Delete ${name}`} buttonClass="tag-delete" title={`Delete ${name}?`} description="This removes the tag from all associated polishes." confirmLabel="Delete Tag" />
+    <ConfirmAction action="?/deleteTag" fields={{ id }} label="×" ariaLabel={`Delete ${name}`} buttonClass="tag-delete" title={`Delete ${name}?`} description="This removes the tag from all associated polishes." confirmLabel="Delete Tag" />
   </span>
 {/if}
