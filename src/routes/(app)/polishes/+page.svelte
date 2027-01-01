@@ -69,7 +69,7 @@
 
 <div class="panel canvas-controls">
   <input class="sidebar-search" style="flex: 1 1 220px;" type="search" name="q" form="polishes-filter-form" value={data.filters.search}
-    placeholder="Search name, brand, notes, collection ID" aria-label="Search polishes" oninput={searchChanged} />
+    placeholder="Search name, brand, notes, Inventory ID" aria-label="Search polishes" oninput={searchChanged} />
   <div class="inline-form">
     {#each filterMenus as filter}<FilterMenu {...filter} formId="polishes-filter-form" onChange={applyFilters} />{/each}
   </div>
@@ -96,7 +96,7 @@
           {/if}
           <div class="tile-meta">
             <span class="preset-tonal badge">{polish.type}</span>
-            {#if polish.collectionId}<span class="preset-tonal badge mono">#{polish.collectionId}</span>{/if}
+            {#if polish.inventoryId}<span class="preset-tonal badge mono">#{polish.inventoryId}</span>{/if}
           </div>
           <StarRating polishId={polish.id} value={polish.myRating} label={`Your rating for ${polish.name}`} />
         </div>

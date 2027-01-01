@@ -81,8 +81,8 @@
       <div>
         <div class="tile-meta">
           <span class="preset-tonal badge">{selected.type}</span>
-          {#if selected.collectionId}<span class="preset-tonal badge mono">
-              #{selected.collectionId}
+          {#if selected.inventoryId}<span class="preset-tonal badge mono">
+              #{selected.inventoryId}
             </span>{/if}
         </div>
         <div

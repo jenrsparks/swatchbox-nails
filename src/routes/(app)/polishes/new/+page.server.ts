@@ -26,8 +26,8 @@ export const actions: Actions = {
       return fail(400, { message: 'Selected set was not found.' });
     }
     const duplicate = db.prepare('SELECT p.id FROM polishes p WHERE p.brand_id = ? AND p.name = ? COLLATE NOCASE').get(brandId, name) as { id: number } | undefined;
-    const result = db.prepare('INSERT INTO polishes(name, brand_id, type_id, collection_id, product_url, notes, set_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(name, brandId, typeId, String(form.get('collectionId') ?? '').trim() || null, productUrl, String(form.get('notes') ?? '').trim(), setId);
+    const result = db.prepare('INSERT INTO polishes(name, brand_id, type_id, inventory_id, product_url, notes, set_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(name, brandId, typeId, String(form.get('inventoryId') ?? '').trim() || null, productUrl, String(form.get('notes') ?? '').trim(), setId);
     const polishId = Number(result.lastInsertRowid);
     setTags(polishId, form);
     await writeCompletion({ actor: user.username, action: 'polish.create', code: duplicate ? 'WARN_DUPLICATE_MATCH' : 'POLISH_SAVED', outcome: duplicate ? 'warning' : 'success' });

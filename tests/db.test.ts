@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import Database from 'better-sqlite3';
 import { closeDb, getDb } from '../src/lib/server/db';
 import { hashPassword, verifyPassword, createSession, findSession } from '../src/lib/server/auth';
 import { getPolishes, getTaxonomy } from '../src/lib/server/catalog';
@@ -39,17 +40,44 @@ describe('persistent catalog and identity data', () => {
     expect(() => db.prepare('INSERT INTO brands(name) VALUES (?)').run('EXAMPLE')).toThrow();
   });
 
-  it('keeps sequential polish IDs after deletion and enforces unique collection IDs', () => {
+  it('keeps sequential polish IDs after deletion and enforces unique inventory IDs', () => {
     const { db, polishId } = setup();
     const typeId = Number((db.prepare("SELECT id FROM product_types WHERE name = 'polish'").get() as { id: number }).id);
     const brandId = Number((db.prepare('SELECT id FROM brands').get() as { id: number }).id);
-    db.prepare('UPDATE polishes SET collection_id = ? WHERE id = ?').run('set-1', polishId);
-    expect(() => db.prepare('INSERT INTO polishes(name, brand_id, type_id, collection_id) VALUES (?, ?, ?, ?)')
+    db.prepare('UPDATE polishes SET inventory_id = ? WHERE id = ?').run('set-1', polishId);
+    expect(() => db.prepare('INSERT INTO polishes(name, brand_id, type_id, inventory_id) VALUES (?, ?, ?, ?)')
       .run('Duplicate', brandId, typeId, 'set-1')).toThrow();
     db.prepare('DELETE FROM polishes WHERE id = ?').run(polishId);
     const next = db.prepare('INSERT INTO polishes(name, brand_id, type_id) VALUES (?, ?, ?)')
       .run('Next', brandId, typeId);
     expect(Number(next.lastInsertRowid)).toBeGreaterThan(polishId);
+  });
+
+  it('renames the legacy collection_id column without losing inventory IDs', () => {
+    dataDir = mkdtempSync(join(tmpdir(), 'swatchbox-legacy-'));
+    const legacyDb = new Database(join(dataDir, 'swatchbox.sqlite'));
+    legacyDb.exec(`
+      CREATE TABLE polishes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        brand_id INTEGER NOT NULL,
+        type_id INTEGER NOT NULL,
+        collection_id TEXT UNIQUE,
+        product_url TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      INSERT INTO polishes (name, brand_id, type_id, collection_id) VALUES ('Berry', 1, 1, 'old-id');
+    `);
+    legacyDb.close();
+    process.env.DATA_DIR = dataDir;
+
+    const db = getDb();
+    const columns = db.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
+    expect(columns.map((column) => column.name)).toContain('inventory_id');
+    expect(columns.map((column) => column.name)).not.toContain('collection_id');
+    expect((db.prepare('SELECT inventory_id FROM polishes WHERE name = ?').get('Berry') as { inventory_id: string }).inventory_id)
+      .toBe('old-id');
   });
 
   it('limits private-note search to the signed-in user and persists hashed sessions', () => {

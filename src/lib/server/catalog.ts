@@ -13,7 +13,7 @@ export type CatalogFilter = {
 export interface PolishCatalogEntry {
   id: number;
   name: string;
-  collectionId: string | null;
+  inventoryId: string | null;
   productUrl: string;
   notes: string;
   createdAt: string;
@@ -64,7 +64,7 @@ export function getPolishes(userId: number, filter: CatalogFilter = {}) {
     clauses.push(`(
       LOWER(p.name) LIKE ? ESCAPE '\\' OR LOWER(b.name) LIKE ? ESCAPE '\\'
       OR LOWER(p.notes) LIKE ? ESCAPE '\\'
-      OR LOWER(COALESCE(p.collection_id, '')) = ? OR CAST(p.id AS TEXT) = ?
+      OR LOWER(COALESCE(p.inventory_id, '')) = ? OR CAST(p.id AS TEXT) = ?
       OR EXISTS (SELECT 1 FROM personal_notes pn WHERE pn.polish_id = p.id AND pn.user_id = ? AND LOWER(pn.note) LIKE ? ESCAPE '\\')
     )`);
     params.push(partial, partial, partial, query, query.startsWith('#') ? query.slice(1) : query, userId, partial);
@@ -102,7 +102,7 @@ export function getPolishes(userId: number, filter: CatalogFilter = {}) {
   const order = orderBy[filter.sort ?? ''] ?? 'p.name COLLATE NOCASE';
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const polishes = db.prepare(`
-    SELECT p.id, p.name, p.collection_id AS collectionId, p.product_url AS productUrl, p.notes, p.created_at AS createdAt,
+    SELECT p.id, p.name, p.inventory_id AS inventoryId, p.product_url AS productUrl, p.notes, p.created_at AS createdAt,
       b.id AS brandId, b.name AS brand, pt.id AS typeId, pt.name AS type,
       my_rating.value AS myRating, p.set_id AS setId, s.name AS setName
     FROM polishes p

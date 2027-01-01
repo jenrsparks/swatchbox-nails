@@ -27,7 +27,7 @@
         </select>
       </label>
       <label>Polish Name * <input required name="name" bind:value={formName} maxlength="200" /></label>
-      <label>Collection ID <input name="collectionId" maxlength="100" /></label>
+      <label>Inventory ID <input name="inventoryId" maxlength="100" /></label>
       <label>Product URL <input type="url" name="productUrl" maxlength="2048" placeholder="https://..." /></label>
     </div>
     <label>Set

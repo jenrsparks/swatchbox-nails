@@ -49,7 +49,7 @@
 ### 2.3 Typography & Layout Grid
 
 - **Base font:** System sans-serif stack (`-apple-system, BlinkMacSystemFont, "Raleway", "Segoe UI", Roboto, sans-serif`) at `13.5px` base size.
-- **Monospace:** `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` for `#ID`, collection IDs, star numeric readouts, and structured JSON logs.
+- **Monospace:** `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` for `#ID`, inventory IDs, star numeric readouts, and structured JSON logs.
 - **Grid:** 12-column flexbox grid (`.row` / `.col-*`) collapsing to 100% single-column below `720px` (and inside the `390px` mobile viewport).
 
 ---
@@ -93,7 +93,7 @@ Positioned `absolute` inside the app container (never escaping the rendered app 
 
 - **Header row:** Title (`Shared Inventory`), live count (`X of Y polishes • Showing <User>'s rating`), primary **`+ Add Polish`** button.
 - **Compact single-row filter bar:**
-  - Case-insensitive search input (name, brand, notes, `#ID`, collection ID).
+  - Case-insensitive search input (name, brand, notes, `#ID`, inventory ID).
   - Five multi-choice dropdown popovers: **Brand**, **Type**, **Color**, **Finish**, **Effect**.
     - Multiple selections within a category match **ANY** selected value; different categories match **ALL**.
     - Trigger buttons show an accent count badge when selections are active and a `Clear` footer button inside the popover.
@@ -110,7 +110,7 @@ Positioned `absolute` inside the app container (never escaping the rendered app 
 - **Polish Tile contents:**
   - Cover swatch preview (`86px` height) with optional photo-count badge in top-right corner; clicking opens Polish Detail.
   - Polish name (truncated single line with `title` tooltip), uppercase brand subtitle.
-  - Compact badges: product type, `#ID`, and optional collection ID.
+  - Compact badges: product type, `#ID`, and optional inventory ID.
   - Bottom row: **only the current user's interactive SVG half-star rating** (`size: sm`). Other users' ratings are intentionally omitted from tiles and displayed inside Polish Detail.
 
 ### 4.3 Polish Detail (`REQ-014`, `REQ-016`, `REQ-022`, `REQ-027` – `REQ-032`)
@@ -122,7 +122,7 @@ Positioned `absolute` inside the app container (never escaping the rendered app 
   - Actions: `Set as Cover`, `Remove Photo` (if cover is removed, auto-reassigns to the first remaining photo; if none remain, polish has no cover), and `+ Add Photo`.
   - Helper text: max `25 MB`, compressed to `2,048px` longest edge, EXIF/location stripped.
 - **Right column — Details, Ratings & Personal Note:**
-  - Badges (`#ID`, collection ID if present, product type), title, uppercase brand, and `Edit` / `Delete` buttons.
+  - Badges (`#ID`, inventory ID if present, product type), title, uppercase brand, and `Edit` / `Delete` buttons.
   - `Delete` opens a confirmation modal warning that deletion is permanent and the sequential ID will not be reused.
   - Grouped tag badges (Colors, Finishes, Effects) and **Shared Notes**.
   - **Attributed Ratings:**
@@ -136,7 +136,7 @@ Positioned `absolute` inside the app container (never escaping the rendered app 
 ### 4.4 Add / Edit Polish Form (`REQ-012`, `REQ-015`, `REQ-019`, `REQ-020`, `REQ-064`)
 
 - Centered single-panel form (`max-width: 720px`).
-- Fields: `Brand *`, `Product Type *`, `Polish Name *`, `Collection ID` (optional, unique when provided).
+- Fields: `Brand *`, `Product Type *`, `Polish Name *`, `Inventory ID` (optional, unique when provided).
 - **Live duplicate warning banner:** Displays non-blocking amber warning if matching `Brand + Name` already exists; user may still save.
 - **Skeleton UI–style Input Chips (Colors, Finishes, Effects):**
   - Replaces toggled pill grids with a bordered chip container holding **removable pills** (each with an accessible right-side **`×`** button) and an inline typeahead text input.

@@ -32,7 +32,7 @@ describe('shared polish search and filters', () => {
     const glitter = tagId('effect', 'glitter');
     const thermal = tagId('effect', 'thermal');
 
-    const addPolish = db.prepare('INSERT INTO polishes(name, brand_id, type_id, collection_id) VALUES (?, ?, ?, ?)');
+    const addPolish = db.prepare('INSERT INTO polishes(name, brand_id, type_id, inventory_id) VALUES (?, ?, ?, ?)');
     const berry = Number(addPolish.run('Berry', brandA, polishType, 'set-01').lastInsertRowid);
     const blueThermal = Number(addPolish.run('Blue Thermal', brandB, polishType, 'set-02').lastInsertRowid);
     const redThermal = Number(addPolish.run('Red Thermal', brandB, polishType, 'set-03').lastInsertRowid);
@@ -43,6 +43,7 @@ describe('shared polish search and filters', () => {
 
     expect(getPolishes(1, { colors: ['red', 'blue'], effects: ['glitter'] }).map((row) => row.name)).toEqual(['Berry']);
     expect(getPolishes(1, { search: 'SET-02' }).map((row) => row.name)).toEqual(['Blue Thermal']);
+    expect(getPolishes(1).find((row) => row.name === 'Blue Thermal')?.inventoryId).toBe('set-02');
     expect(getPolishes(1, { search: String(blueThermal) }).map((row) => row.name)).toEqual(['Blue Thermal']);
     expect(getPolishes(1, { search: `#${blueThermal}` }).map((row) => row.name)).toEqual(['Blue Thermal']);
   });

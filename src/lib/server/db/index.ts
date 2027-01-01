@@ -60,7 +60,7 @@ export function getDb(): Database.Database {
       name TEXT NOT NULL,
       brand_id INTEGER NOT NULL REFERENCES brands(id) ON DELETE RESTRICT,
       type_id INTEGER NOT NULL REFERENCES product_types(id) ON DELETE RESTRICT,
-      collection_id TEXT UNIQUE,
+      inventory_id TEXT UNIQUE,
       product_url TEXT NOT NULL DEFAULT '',
       notes TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -114,7 +114,12 @@ export function getDb(): Database.Database {
     );
   `);
 
-  const polishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
+  let polishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
+  if (polishColumns.some((column) => column.name === 'collection_id')
+    && !polishColumns.some((column) => column.name === 'inventory_id')) {
+    connection.exec('ALTER TABLE polishes RENAME COLUMN collection_id TO inventory_id');
+    polishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
+  }
   if (!polishColumns.some((column) => column.name === 'product_url')) {
     connection.exec("ALTER TABLE polishes ADD COLUMN product_url TEXT NOT NULL DEFAULT ''");
   }

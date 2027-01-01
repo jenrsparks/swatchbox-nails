@@ -30,8 +30,8 @@ export const actions: Actions = {
     if (setId !== null && !db.prepare('SELECT id FROM sets WHERE id = ?').get(setId)) {
       return fail(400, { message: 'Selected set was not found.' });
     }
-    const result = db.prepare('UPDATE polishes SET name = ?, brand_id = ?, type_id = ?, collection_id = ?, product_url = ?, notes = ?, set_id = ? WHERE id = ?')
-      .run(name, brandId, typeId, String(form.get('collectionId') ?? '').trim() || null, productUrl, String(form.get('notes') ?? '').trim(), setId, id);
+    const result = db.prepare('UPDATE polishes SET name = ?, brand_id = ?, type_id = ?, inventory_id = ?, product_url = ?, notes = ?, set_id = ? WHERE id = ?')
+      .run(name, brandId, typeId, String(form.get('inventoryId') ?? '').trim() || null, productUrl, String(form.get('notes') ?? '').trim(), setId, id);
     if (!result.changes) return fail(404, { message: 'Polish not found.' });
     db.prepare('DELETE FROM polish_tags WHERE polish_id = ?').run(id);
     for (const category of ['color', 'finish', 'effect']) {

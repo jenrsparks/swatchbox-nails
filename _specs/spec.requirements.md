@@ -106,11 +106,11 @@ Unless explicitly marked **Later**, each requirement is in scope for v1.
 - **REQ-011:** A brand with associated polishes MUST NOT be deleted until those polishes are reassigned or deleted.
 - **REQ-012:** Either user MUST be able to create and edit a polish entry with a required name, brand, and product type, and optional shared notes, tags, and photos. The name may contain a shade name or number.
 - **REQ-013:** Each new polish MUST receive a permanent, automatically assigned sequential numeric ID starting at 1. IDs MUST NOT be reused during normal operation, including after deletion. Restoring an older backup can cause IDs assigned after that backup to be reused.
-- **REQ-014:** The ID and collection ID, when present, MUST be visible in polish details and searchable.
+- **REQ-014:** The ID and inventory ID, when present, MUST be visible in polish details and searchable.
 - **REQ-015:** When a new polish has the same brand and name as an existing polish, the app MUST warn of the possible duplicate but allow the user to save it.
 - **REQ-016:** Either user MUST be able to permanently delete a polish after confirmation. Deletion removes that polish's photos and ratings.
 - **REQ-017:** A polish is one shared inventory entry. V1 MUST NOT require ownership, individual-bottle records, or quantity tracking.
-- **REQ-064:** A polish MAY have a user-entered collection ID. Collection IDs MUST be unique when provided, and users MUST be able to change or remove them.
+- **REQ-064:** A polish MAY have a user-entered inventory ID. Inventory IDs MUST be unique when provided, and users MUST be able to change or remove them.
 - **REQ-071:** Each user MUST be able to create, edit, and clear their own optional personal note on each polish, separate from the shared note. The app MUST prevent other users, including administrators, from viewing or modifying that personal note through its interface or application endpoints. Deleting the polish also deletes its personal notes.
 
 ### Types, tags, and ratings
@@ -126,7 +126,7 @@ Unless explicitly marked **Later**, each requirement is in scope for v1.
 
 ### Inventory discovery
 
-- **REQ-023:** The inventory MUST support case-insensitive partial-text search across polish names, brand names, and shared notes, as well as a collection ID lookup.
+- **REQ-023:** The inventory MUST support case-insensitive partial-text search across polish names, brand names, and shared notes, as well as an inventory ID lookup.
 - **REQ-024:** The inventory MUST support combinable filters for brand, product type, colors, finishes, and effects. Multiple selections within one category match any selected value; different categories must all match.
 - **REQ-025:** The inventory overview MUST show each polish's cover image when available, name, brand, product type, and attributed ratings.
 - **REQ-026:** Users MUST be able to sort the inventory by name, brand, date added, or either active person's rating.
@@ -195,7 +195,7 @@ Unless explicitly marked **Later**, each requirement is in scope for v1.
 
 - **Account:** An active or inactive household identity; active accounts may have administrator privileges.
 - **Brand:** A uniquely named brand with an optional website and associated polishes.
-- **Polish:** A shared product entry with a sequential ID, a collection ID, name, brand, type, optional shared notes, tags, photos, and personal ratings.
+- **Polish:** A shared product entry with a sequential ID, an inventory ID, name, brand, type, optional shared notes, tags, photos, and personal ratings.
 - **Personal note:** An optional note belonging to one user and one polish, private from other users through the app.
 - **Product type and tag:** Reusable user-managed classifications; tags are grouped as color, finish, or effect.
 - **Rating:** One person's optional rating of a polish, attributed to that person.
@@ -207,7 +207,7 @@ Unless explicitly marked **Later**, each requirement is in scope for v1.
 
 - **SC-001:** Two distinct active users can sign in, access the same inventory, and give the same polish independently visible ratings.
 - **SC-002:** With 1,000 polish records on the Pi 5 over a normal private-network connection, at least 95% of tested inventory-filter attempts display results within 3 seconds.
-- **SC-003:** A user can create a polish, find it by ID, collection ID, and filters, upload multiple photos, select a cover, and retrieve the same data after signing out and back in.
+- **SC-003:** A user can create a polish, find it by ID, inventory ID, and filters, upload multiple photos, select a cover, and retrieve the same data after signing out and back in.
 - **SC-004:** An app-created backup can be restored using the documented offline command, recovering the saved accounts, inventory, personal notes, ratings, settings, and images.
 - **SC-005:** The principal inventory and photo workflows are usable on an iPhone and a desktop or laptop browser, including keyboard navigation and labeled controls.
 - **SC-006:** Tests of a successful operation, an operation with a warning, a failed operation, and a failed login each produce one completion entry with the required level and context. Exception traces appear only in correlated debug entries, and logs contain no credentials.
