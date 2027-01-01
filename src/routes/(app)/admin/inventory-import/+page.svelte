@@ -40,6 +40,7 @@
 				<tr><td><code>inventory_id</code></td><td>No</td><td>Unique inventory identifier</td></tr>
 				<tr><td><code>product_url</code></td><td>No</td><td>HTTP or HTTPS URL</td></tr>
 				<tr><td><code>collection</code></td><td>No</td><td>Existing or new collection name</td></tr>
+				<tr><td><code>product_line</code></td><td>No</td><td>Existing or new line name under the row's brand</td></tr>
 				<tr><td><code>color</code></td><td>No</td><td>Existing color tags, separated by <code>|</code></td></tr>
 				<tr><td><code>finish</code></td><td>No</td><td>Existing finish tags, separated by <code>|</code></td></tr>
 				<tr><td><code>effect</code></td><td>No</td><td>Existing effect tags, separated by <code>|</code></td></tr>
@@ -51,6 +52,7 @@
 		Matching brand and product names are skipped with a warning.
 		Duplicate inventory IDs are errors. Unknown brands, nail-care types, and tags are errors.
 		Unknown collection names are created automatically.
+		Unknown product line names are created automatically under the row's brand.
 	</p>
 </section>
 

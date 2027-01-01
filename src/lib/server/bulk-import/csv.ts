@@ -8,6 +8,7 @@ export const CSV_HEADERS = [
   'inventory_id',
   'product_url',
   'collection',
+  'product_line',
   'color',
   'finish',
   'effect',

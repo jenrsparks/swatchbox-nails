@@ -90,6 +90,7 @@ function processRow(jobId: number, row: ImportJobRow): 'success' | 'warning' | '
     const inventoryId = payload.inventory_id?.trim() ?? '';
     const productUrl = payload.product_url?.trim() ?? '';
     const collectionName = payload.collection?.trim() ?? '';
+    const productLineName = payload.product_line?.trim() ?? '';
     const notes = payload.notes?.trim() ?? '';
 
     if (!name) throw new Error('name is required.');
@@ -161,13 +162,27 @@ function processRow(jobId: number, row: ImportJobRow): 'success' | 'warning' | '
           collectionId = Number(created.lastInsertRowid);
         }
       }
+      let productLineId: number | null = null;
+      if (productLineName) {
+        const existingLine = db.prepare(
+          'SELECT id FROM product_lines WHERE brand_id = ? AND name = ? COLLATE NOCASE'
+        ).get(brand.id, productLineName) as { id: number } | undefined;
+        if (existingLine) productLineId = existingLine.id;
+        else {
+          const createdLine = db.prepare(
+            'INSERT INTO product_lines(brand_id, name) VALUES (?, ?)'
+          ).run(brand.id, productLineName);
+          productLineId = Number(createdLine.lastInsertRowid);
+        }
+      }
 
       const inserted = db.prepare(`
-        INSERT INTO polishes(name, brand_id, type, nail_care_type_id, inventory_id, product_url, notes, collection_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO polishes(name, brand_id, product_line_id, type, nail_care_type_id, inventory_id, product_url, notes, collection_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         name,
         brand.id,
+        productLineId,
         type,
         nailCareTypeId,
         inventoryId || null,

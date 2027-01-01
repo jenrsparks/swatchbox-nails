@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { closeDb, getDb } from '../src/lib/server/db';
-import { getPolishes, getCollections } from '../src/lib/server/catalog';
+import { getPolishes, getCollections, getBrand } from '../src/lib/server/catalog';
 
 let dataDir = '';
 
@@ -15,6 +15,58 @@ afterEach(() => {
 });
 
 describe('shared polish search and filters', () => {
+  it('groups brand products by type and exposes selected cover photos', () => {
+    dataDir = mkdtempSync(join(tmpdir(), 'swatchbox-brand-'));
+    process.env.DATA_DIR = dataDir;
+    const db = getDb();
+    db.prepare('INSERT INTO brands(name) VALUES (?)').run('Example');
+    const brandId = Number((db.prepare('SELECT id FROM brands').get() as { id: number }).id);
+    const polishId = Number(db.prepare(
+      "INSERT INTO polishes(name, brand_id, type) VALUES (?, ?, 'polish')"
+    ).run('Berry', brandId).lastInsertRowid);
+    const careTypeId = Number(db.prepare(
+      "INSERT INTO nail_care_types(name) VALUES ('Oil')"
+    ).run().lastInsertRowid);
+    const careId = Number(db.prepare(
+      "INSERT INTO polishes(name, brand_id, type, nail_care_type_id) VALUES (?, ?, 'nail_care', ?)"
+    ).run('Cuticle Oil', brandId, careTypeId).lastInsertRowid);
+    db.prepare('INSERT INTO photos(polish_id, filename, label, is_cover) VALUES (?, ?, ?, ?)').run(polishId, 'berry-other.webp', 'Other', 0);
+    db.prepare('INSERT INTO photos(polish_id, filename, label, is_cover) VALUES (?, ?, ?, ?)').run(polishId, 'berry-cover.webp', 'Cover', 1);
+    db.prepare('INSERT INTO photos(polish_id, filename, label, is_cover) VALUES (?, ?, ?, ?)').run(careId, 'care-cover.webp', 'Care Cover', 1);
+    const lineId = Number(db.prepare(
+      'INSERT INTO product_lines(brand_id, name) VALUES (?, ?)'
+    ).run(brandId, 'Berry Line').lastInsertRowid);
+    db.prepare('UPDATE polishes SET product_line_id = ? WHERE id = ?').run(lineId, polishId);
+
+    const brand = getBrand(brandId);
+    const polishCoverId = (db.prepare(
+      'SELECT id FROM photos WHERE polish_id = ? AND is_cover = 1'
+    ).get(polishId) as { id: number }).id;
+    expect(brand?.polishes.map((product) => product.name)).toEqual(['Berry']);
+    expect(brand?.nailCareProducts.map((product) => product.name)).toEqual(['Cuticle Oil']);
+    expect(brand?.polishes[0].coverUrl).toBe(`/images/${polishCoverId}`);
+    expect(brand?.lines[0].previews).toEqual([{ url: `/images/${polishCoverId}` }]);
+  });
+
+  it('supports product line search, filtering, and per-brand uniqueness', () => {
+    dataDir = mkdtempSync(join(tmpdir(), 'swatchbox-lines-'));
+    process.env.DATA_DIR = dataDir;
+    const db = getDb();
+    db.prepare('INSERT INTO users(username, password_hash, role) VALUES (?, ?, ?)').run('Jen', 'unused', 'admin');
+    db.prepare('INSERT INTO brands(name) VALUES (?), (?)').run('Brand A', 'Brand B');
+    const brandA = (db.prepare("SELECT id FROM brands WHERE name = 'Brand A'").get() as { id: number }).id;
+    const brandB = (db.prepare("SELECT id FROM brands WHERE name = 'Brand B'").get() as { id: number }).id;
+    const lineA = Number(db.prepare('INSERT INTO product_lines(brand_id, name) VALUES (?, ?)')
+      .run(brandA, 'Glam').lastInsertRowid);
+    db.prepare('INSERT INTO product_lines(brand_id, name) VALUES (?, ?)').run(brandB, 'Glam');
+    const polishId = Number(db.prepare('INSERT INTO polishes(name, brand_id, product_line_id) VALUES (?, ?, ?)')
+      .run('Berry', brandA, lineA).lastInsertRowid);
+
+    expect(getPolishes(1, { search: 'glam' }).map((row) => row.id)).toContain(polishId);
+    expect(getPolishes(1, { productLines: ['Glam'] }).map((row) => row.id)).toContain(polishId);
+    expect(() => db.prepare('INSERT INTO product_lines(brand_id, name) VALUES (?, ?)').run(brandA, 'GLAM')).toThrow();
+  });
+
   it('uses any selected value within a tag group and all selected groups together', () => {
     dataDir = mkdtempSync(join(tmpdir(), 'swatchbox-catalog-'));
     process.env.DATA_DIR = dataDir;
