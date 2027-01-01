@@ -18,6 +18,24 @@ export function getDb(): Database.Database {
   connection = new Database(join(dataDir, 'swatchbox.sqlite'));
   connection.pragma('journal_mode = WAL');
   connection.pragma('foreign_keys = ON');
+  const existingTables = connection.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[];
+  const tableNames = new Set(existingTables.map((table) => table.name));
+  if (tableNames.has('sets') && tableNames.has('collections')) {
+    throw new Error('Database contains both legacy sets and collections tables; resolve the duplicate schema before starting.');
+  }
+  if (tableNames.has('sets')) connection.exec('ALTER TABLE sets RENAME TO collections');
+  if (tableNames.has('polishes')) {
+    let existingPolishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
+    if (existingPolishColumns.some((column) => column.name === 'collection_id')
+      && !existingPolishColumns.some((column) => column.name === 'inventory_id')) {
+      connection.exec('ALTER TABLE polishes RENAME COLUMN collection_id TO inventory_id');
+      existingPolishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
+    }
+    if (existingPolishColumns.some((column) => column.name === 'set_id')
+      && !existingPolishColumns.some((column) => column.name === 'collection_id')) {
+      connection.exec('ALTER TABLE polishes RENAME COLUMN set_id TO collection_id');
+    }
+  }
   connection.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -65,7 +83,7 @@ export function getDb(): Database.Database {
       notes TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
-    CREATE TABLE IF NOT EXISTS sets (
+    CREATE TABLE IF NOT EXISTS collections (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       description TEXT NOT NULL DEFAULT '',
@@ -73,7 +91,7 @@ export function getDb(): Database.Database {
       image_filename TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
-    CREATE INDEX IF NOT EXISTS sets_name ON sets(name COLLATE NOCASE);
+    CREATE INDEX IF NOT EXISTS collections_name ON collections(name COLLATE NOCASE);
     CREATE INDEX IF NOT EXISTS polishes_name ON polishes(name COLLATE NOCASE);
     CREATE TABLE IF NOT EXISTS polish_tags (
       polish_id INTEGER NOT NULL REFERENCES polishes(id) ON DELETE CASCADE,
@@ -115,21 +133,17 @@ export function getDb(): Database.Database {
   `);
 
   let polishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
-  if (polishColumns.some((column) => column.name === 'collection_id')
-    && !polishColumns.some((column) => column.name === 'inventory_id')) {
-    connection.exec('ALTER TABLE polishes RENAME COLUMN collection_id TO inventory_id');
-    polishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
-  }
   if (!polishColumns.some((column) => column.name === 'product_url')) {
     connection.exec("ALTER TABLE polishes ADD COLUMN product_url TEXT NOT NULL DEFAULT ''");
   }
-  if (!polishColumns.some((column) => column.name === 'set_id')) {
-    connection.exec('ALTER TABLE polishes ADD COLUMN set_id INTEGER REFERENCES sets(id) ON DELETE SET NULL');
+  if (!polishColumns.some((column) => column.name === 'collection_id')) {
+    connection.exec('ALTER TABLE polishes ADD COLUMN collection_id INTEGER REFERENCES collections(id) ON DELETE SET NULL');
   }
-  const setColumns = connection.prepare('PRAGMA table_info(sets)').all() as { name: string }[];
-  if (!setColumns.some((column) => column.name === 'image_filename')) {
-    connection.exec("ALTER TABLE sets ADD COLUMN image_filename TEXT NOT NULL DEFAULT ''");
+  const collectionColumns = connection.prepare('PRAGMA table_info(collections)').all() as { name: string }[];
+  if (!collectionColumns.some((column) => column.name === 'image_filename')) {
+    connection.exec("ALTER TABLE collections ADD COLUMN image_filename TEXT NOT NULL DEFAULT ''");
   }
+  connection.exec('DROP INDEX IF EXISTS sets_name');
 
   const insertType = connection.prepare('INSERT OR IGNORE INTO product_types(name) VALUES (?)');
   const insertTag = connection.prepare('INSERT OR IGNORE INTO tags(category, name) VALUES (?, ?)');

@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { getPolishes, getSetOptions, getTaxonomy } from '$lib/server/catalog';
+import { getPolishes, getCollectionOptions, getTaxonomy } from '$lib/server/catalog';
 import { requireUser } from '$lib/server/request-auth';
 import { getDb } from '$lib/server/db';
 import { writeCompletion } from '$lib/server/logging';
@@ -11,7 +11,7 @@ export const load: PageServerLoad = ({ cookies, params }) => {
   if (!Number.isInteger(id) || id <= 0) error(404, 'Polish not found');
   const selected = getPolishes(user.id).find((polish) => polish.id === id);
   if (!selected) error(404, 'Polish not found');
-  return { selected, taxonomy: getTaxonomy(), sets: getSetOptions() };
+  return { selected, taxonomy: getTaxonomy(), collections: getCollectionOptions() };
 };
 
 export const actions: Actions = {
@@ -26,12 +26,12 @@ export const actions: Actions = {
     const productUrl = String(form.get('productUrl') ?? '').trim();
     if (productUrl && !isSafeHttpUrl(productUrl)) return fail(400, { message: 'Product URL must be a valid HTTP or HTTPS URL.' });
     const db = getDb();
-    const setId = Number(form.get('setId')) || null;
-    if (setId !== null && !db.prepare('SELECT id FROM sets WHERE id = ?').get(setId)) {
-      return fail(400, { message: 'Selected set was not found.' });
+    const collectionId = Number(form.get('collectionId')) || null;
+    if (collectionId !== null && !db.prepare('SELECT id FROM collections WHERE id = ?').get(collectionId)) {
+      return fail(400, { message: 'Selected collection was not found.' });
     }
-    const result = db.prepare('UPDATE polishes SET name = ?, brand_id = ?, type_id = ?, inventory_id = ?, product_url = ?, notes = ?, set_id = ? WHERE id = ?')
-      .run(name, brandId, typeId, String(form.get('inventoryId') ?? '').trim() || null, productUrl, String(form.get('notes') ?? '').trim(), setId, id);
+    const result = db.prepare('UPDATE polishes SET name = ?, brand_id = ?, type_id = ?, inventory_id = ?, product_url = ?, notes = ?, collection_id = ? WHERE id = ?')
+      .run(name, brandId, typeId, String(form.get('inventoryId') ?? '').trim() || null, productUrl, String(form.get('notes') ?? '').trim(), collectionId, id);
     if (!result.changes) return fail(404, { message: 'Polish not found.' });
     db.prepare('DELETE FROM polish_tags WHERE polish_id = ?').run(id);
     for (const category of ['color', 'finish', 'effect']) {

@@ -103,8 +103,8 @@
         {#if selected.productUrl}
           <p class="tile-brand"><a href={selected.productUrl} target="_blank" rel="noopener noreferrer">View product / sale listing</a></p>
         {/if}
-        {#if selected.setId && selected.setName}
-          <p class="tile-brand">Set: <a href={`/sets/${selected.setId}`}>{selected.setName}</a></p>
+        {#if selected.collectionId && selected.collectionName}
+          <p class="tile-brand">Collection: <a href={`/collections/${selected.collectionId}`}>{selected.collectionName}</a></p>
         {/if}
       </div>
     </div>

@@ -26,11 +26,11 @@ export interface PolishCatalogEntry {
   ratings: { userId: number; username: string; value: number; active: boolean }[];
   photos: { id: number; label: string; cover: boolean; url: string }[];
   personalNote: string;
-  setId: number | null;
-  setName: string | null;
+  collectionId: number | null;
+  collectionName: string | null;
 }
 
-export interface CatalogSet {
+export interface CatalogCollection {
   id: number;
   name: string;
   description: string;
@@ -45,7 +45,7 @@ export interface CatalogSet {
   }[];
 }
 
-export type SetFilter = {
+export type CollectionFilter = {
   search?: string;
   sort?: string;
 };
@@ -104,11 +104,11 @@ export function getPolishes(userId: number, filter: CatalogFilter = {}) {
   const polishes = db.prepare(`
     SELECT p.id, p.name, p.inventory_id AS inventoryId, p.product_url AS productUrl, p.notes, p.created_at AS createdAt,
       b.id AS brandId, b.name AS brand, pt.id AS typeId, pt.name AS type,
-      my_rating.value AS myRating, p.set_id AS setId, s.name AS setName
+      my_rating.value AS myRating, p.collection_id AS collectionId, c.name AS collectionName
     FROM polishes p
     JOIN brands b ON b.id = p.brand_id
     JOIN product_types pt ON pt.id = p.type_id
-    LEFT JOIN sets s ON s.id = p.set_id
+    LEFT JOIN collections c ON c.id = p.collection_id
     LEFT JOIN ratings my_rating ON my_rating.polish_id = p.id AND my_rating.user_id = ?
     ${where}
     ORDER BY ${order}
@@ -159,8 +159,8 @@ export function getTaxonomy() {
   };
 }
 
-export function getSetOptions() {
-  return getDb().prepare('SELECT id, name FROM sets ORDER BY name COLLATE NOCASE')
+export function getCollectionOptions() {
+  return getDb().prepare('SELECT id, name FROM collections ORDER BY name COLLATE NOCASE')
     .all() as { id: number; name: string }[];
 }
 
@@ -173,7 +173,7 @@ export function getPolishOptions() {
   `).all() as { id: number; name: string; brand: string }[];
 }
 
-export function getSets(filter: SetFilter = {}) {
+export function getCollections(filter: CollectionFilter = {}) {
   const db = getDb();
   const query = filter.search?.trim().toLocaleLowerCase();
   const clauses: string[] = [];
@@ -181,50 +181,50 @@ export function getSets(filter: SetFilter = {}) {
   if (query) {
     const partial = `%${query.replace(/[\\%_]/g, '\\$&')}%`;
     clauses.push(`(
-      LOWER(s.name) LIKE ? ESCAPE '\\'
-      OR LOWER(s.description) LIKE ? ESCAPE '\\'
-      OR LOWER(s.link) LIKE ? ESCAPE '\\'
+      LOWER(c.name) LIKE ? ESCAPE '\\'
+      OR LOWER(c.description) LIKE ? ESCAPE '\\'
+      OR LOWER(c.link) LIKE ? ESCAPE '\\'
       OR EXISTS (
         SELECT 1 FROM polishes p
         JOIN brands b ON b.id = p.brand_id
-        WHERE p.set_id = s.id
+        WHERE p.collection_id = c.id
           AND (LOWER(p.name) LIKE ? ESCAPE '\\' OR LOWER(b.name) LIKE ? ESCAPE '\\')
       )
     )`);
     params.push(partial, partial, partial, partial, partial);
   }
   const order = filter.sort === 'date'
-    ? 's.created_at DESC, s.id DESC'
-    : 's.name COLLATE NOCASE';
+    ? 'c.created_at DESC, c.id DESC'
+    : 'c.name COLLATE NOCASE';
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-  const sets = db.prepare(`
-    SELECT s.id, s.name, s.description, s.link, s.image_filename AS imageFilename, s.created_at AS createdAt
-    FROM sets s
+  const collections = db.prepare(`
+    SELECT c.id, c.name, c.description, c.link, c.image_filename AS imageFilename, c.created_at AS createdAt
+    FROM collections c
     ${where}
     ORDER BY ${order}
   `).all(...params) as { id: number; name: string; description: string; link: string; imageFilename: string; createdAt: string }[];
 
   const polishRows = db.prepare(`
-    SELECT p.id, p.name, p.set_id, b.name AS brand,
+    SELECT p.id, p.name, p.collection_id, b.name AS brand,
       (SELECT '/images/' || ph.id FROM photos ph WHERE ph.polish_id = p.id
        ORDER BY ph.is_cover DESC, ph.id LIMIT 1) AS coverUrl
     FROM polishes p
     JOIN brands b ON b.id = p.brand_id
-  `).all() as { id: number; name: string; set_id: number | null; brand: string; coverUrl: string | null }[];
+  `).all() as { id: number; name: string; collection_id: number | null; brand: string; coverUrl: string | null }[];
 
-  return sets.map((set): CatalogSet => ({
-    id: set.id,
-    name: set.name,
-    description: set.description,
-    link: set.link,
-    imageUrl: set.imageFilename ? `/set-images/${set.id}` : null,
-    createdAt: set.createdAt,
+  return collections.map((collection): CatalogCollection => ({
+    id: collection.id,
+    name: collection.name,
+    description: collection.description,
+    link: collection.link,
+    imageUrl: collection.imageFilename ? `/collection-images/${collection.id}` : null,
+    createdAt: collection.createdAt,
     polishes: polishRows
-      .filter((polish) => polish.set_id === set.id)
+      .filter((polish) => polish.collection_id === collection.id)
       .map((polish) => ({ id: polish.id, name: polish.name, brand: polish.brand, coverUrl: polish.coverUrl }))
   }));
 }
 
-export function getSet(id: number) {
-  return getSets().find((item) => item.id === id);
+export function getCollection(id: number) {
+  return getCollections().find((item) => item.id === id);
 }

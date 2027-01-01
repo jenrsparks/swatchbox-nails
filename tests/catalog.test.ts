@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { closeDb, getDb } from '../src/lib/server/db';
-import { getPolishes, getSets } from '../src/lib/server/catalog';
+import { getPolishes, getCollections } from '../src/lib/server/catalog';
 
 let dataDir = '';
 
@@ -48,8 +48,8 @@ describe('shared polish search and filters', () => {
     expect(getPolishes(1, { search: `#${blueThermal}` }).map((row) => row.name)).toEqual(['Blue Thermal']);
   });
 
-  it('searches Sets and exposes their associated polishes', () => {
-    dataDir = mkdtempSync(join(tmpdir(), 'swatchbox-sets-'));
+  it('searches Collections and exposes their associated polishes', () => {
+    dataDir = mkdtempSync(join(tmpdir(), 'swatchbox-collections-'));
     process.env.DATA_DIR = dataDir;
     const db = getDb();
     db.prepare('INSERT INTO users(username, password_hash, role) VALUES (?, ?, ?)')
@@ -57,17 +57,17 @@ describe('shared polish search and filters', () => {
     db.prepare('INSERT INTO brands(name) VALUES (?)').run('Example');
     const brandId = Number((db.prepare('SELECT id FROM brands').get() as { id: number }).id);
     const typeId = Number((db.prepare("SELECT id FROM product_types WHERE name = 'polish'").get() as { id: number }).id);
-    const setId = Number(db.prepare(
-      'INSERT INTO sets(name, description, link) VALUES (?, ?, ?)'
+    const collectionId = Number(db.prepare(
+      'INSERT INTO collections(name, description, link) VALUES (?, ?, ?)'
     ).run('Coastal', 'Blue and teal shades', 'https://example.com/coastal').lastInsertRowid);
-    db.prepare('UPDATE sets SET image_filename = ? WHERE id = ?').run('coastal.webp', setId);
+    db.prepare('UPDATE collections SET image_filename = ? WHERE id = ?').run('coastal.webp', collectionId);
     const polishId = Number(db.prepare(
-      'INSERT INTO polishes(name, brand_id, type_id, set_id) VALUES (?, ?, ?, ?)'
-    ).run('Ocean', brandId, typeId, setId).lastInsertRowid);
+      'INSERT INTO polishes(name, brand_id, type_id, collection_id) VALUES (?, ?, ?, ?)'
+    ).run('Ocean', brandId, typeId, collectionId).lastInsertRowid);
 
-    expect(getSets({ search: 'coastal' }).map((set) => set.name)).toEqual(['Coastal']);
-    expect(getSets({ search: 'Ocean' })).toHaveLength(1);
-    expect(getSets({ search: 'Blue and teal' })[0].polishes.map((polish) => polish.id)).toContain(polishId);
-    expect(getSets()[0].imageUrl).toBe(`/set-images/${setId}`);
+    expect(getCollections({ search: 'coastal' }).map((collection) => collection.name)).toEqual(['Coastal']);
+    expect(getCollections({ search: 'Ocean' })).toHaveLength(1);
+    expect(getCollections({ search: 'Blue and teal' })[0].polishes.map((polish) => polish.id)).toContain(polishId);
+    expect(getCollections()[0].imageUrl).toBe(`/collection-images/${collectionId}`);
   });
 });

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
-import SetTypeahead from '../src/lib/components/SetTypeahead.svelte';
+import CollectionTypeahead from '../src/lib/components/CollectionTypeahead.svelte';
 
 afterEach(cleanup);
 
-describe('set typeahead', () => {
-  it('selects and clears a single Set', async () => {
-    render(SetTypeahead, {
+describe('collection typeahead', () => {
+  it('selects and clears a single Collection', async () => {
+    render(CollectionTypeahead, {
       options: [{ id: 1, name: 'Coastal' }, { id: 2, name: 'Spring' }],
       selectedId: null
     });
@@ -16,8 +16,8 @@ describe('set typeahead', () => {
     await fireEvent.input(input, { target: { value: 'Coastal' } });
     await fireEvent.keyDown(input, { key: 'Enter' });
 
-    expect(document.querySelector<HTMLInputElement>('input[name="setId"]')?.value).toBe('1');
+    expect(document.querySelector<HTMLInputElement>('input[name="collectionId"]')?.value).toBe('1');
     await fireEvent.click(screen.getByRole('button', { name: 'Clear Coastal' }));
-    expect(document.querySelector<HTMLInputElement>('input[name="setId"]')?.value).toBe('');
+    expect(document.querySelector<HTMLInputElement>('input[name="collectionId"]')?.value).toBe('');
   });
 });

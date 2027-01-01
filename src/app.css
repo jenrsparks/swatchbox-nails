@@ -673,7 +673,7 @@
   min-height: 2.5rem;
 }
 
-.set-typeahead {
+.collection-typeahead {
   @apply input;
   position: relative;
   display: flex;
@@ -682,7 +682,7 @@
   padding: 0.25rem 0.5rem;
 }
 
-.set-typeahead .tag-remove {
+.collection-typeahead .tag-remove {
   flex: none;
 }
 

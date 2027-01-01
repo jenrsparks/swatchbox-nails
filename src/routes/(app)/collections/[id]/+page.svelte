@@ -8,16 +8,16 @@
 <svelte:head><title>{selected.name} · SwatchBox</title></svelte:head>
 
 <div class="flex items-center justify-between gap-3">
-  <a class="btn btn-sm back" href="/sets">← Back to Sets</a>
+  <a class="btn btn-sm back" href="/collections">← Back to Collections</a>
   <div class="button-row flex items-center gap-2">
-    <a class="btn btn-sm" href={`/sets/${selected.id}/edit`}>Edit</a>
+    <a class="btn btn-sm" href={`/collections/${selected.id}/edit`}>Edit</a>
     <ConfirmAction
-      action="?/deleteSet"
+      action="?/deleteCollection"
       fields={{ id: selected.id }}
       label="Delete"
       title={`Delete ${selected.name}?`}
-      description="This removes the set, but keeps every associated polish. Polishes will no longer belong to this set."
-      confirmLabel="Delete Set"
+      description="This removes the collection, but keeps every associated polish. Polishes will no longer belong to this collection."
+      confirmLabel="Delete Collection"
     />
   </div>
 </div>
@@ -30,7 +30,7 @@
     {/if}
     {#if selected.description}<p>{selected.description}</p>{:else}<p class="muted">No description.</p>{/if}
     {#if selected.link}
-      <p><a href={selected.link} target="_blank" rel="noreferrer">View set link</a></p>
+      <p><a href={selected.link} target="_blank" rel="noreferrer">View collection link</a></p>
     {/if}
   </div>
   <div class="panel">
@@ -50,7 +50,7 @@
         {/each}
       </div>
     {:else}
-      <p class="muted">No polishes belong to this set.</p>
+      <p class="muted">No polishes belong to this collection.</p>
     {/if}
   </div>
 </section>

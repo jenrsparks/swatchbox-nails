@@ -1,6 +1,6 @@
 <script lang="ts">
   import TagPicker from '$lib/components/TagPicker.svelte';
-  import SetTypeahead from '$lib/components/SetTypeahead.svelte';
+  import CollectionTypeahead from '$lib/components/CollectionTypeahead.svelte';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
@@ -31,8 +31,8 @@
       <label>Inventory ID <input name="inventoryId" value={data.selected.inventoryId ?? ''} maxlength="100" /></label>
       <label>Product URL <input type="url" name="productUrl" value={data.selected.productUrl} maxlength="2048" placeholder="https://..." /></label>
     </div>
-    <label>Set
-      <SetTypeahead options={data.sets} selectedId={data.selected.setId} />
+    <label>Collection
+      <CollectionTypeahead options={data.collections} selectedId={data.selected.collectionId} />
     </label>
     {#each cats as category}
       <fieldset>

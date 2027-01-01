@@ -9,10 +9,10 @@
 {#if form?.message}<p class="banner danger" role="alert">{form.message}</p>{/if}
 
 <section class="form-page">
-  <h1>Edit Set #{data.selected.id}</h1>
-  <form method="POST" action="?/saveSet" enctype="multipart/form-data" class="panel form-stack">
+  <h1>Edit Collection #{data.selected.id}</h1>
+  <form method="POST" action="?/saveCollection" enctype="multipart/form-data" class="panel form-stack">
     <input type="hidden" name="id" value={data.selected.id} />
-    <label>Set Name * <input required name="name" value={data.selected.name} maxlength="200" /></label>
+    <label>Collection Name * <input required name="name" value={data.selected.name} maxlength="200" /></label>
     <label>Description <textarea name="description" rows="4">{data.selected.description}</textarea></label>
     <label>Link <input name="link" type="url" value={data.selected.link} placeholder="https://" maxlength="2000" /></label>
     {#if data.selected.imageUrl}
@@ -24,9 +24,9 @@
     {/if}
     <FileUploader
       id={data.selected.id}
-      idName="setId"
+      idName="collectionId"
       maxFiles={1}
-      action="?/uploadSetImage"
+      action="?/uploadCollectionImage"
       accept="image/*,.heic,.heif"
       message="Maximum 25 MB. Images are resized to 2048 px and stripped of metadata; the original is not retained."
     />
@@ -38,7 +38,7 @@
       />
     </fieldset>
     <div class="button-row">
-      <a class="button" href={`/sets/${data.selected.id}`}>Cancel</a>
+      <a class="button" href={`/collections/${data.selected.id}`}>Cancel</a>
       <button class="button primary" type="submit">Save Changes</button>
     </div>
   </form>

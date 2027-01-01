@@ -91,8 +91,8 @@
           {#if polish.productUrl}
             <div class="tile-brand"><a href={polish.productUrl} target="_blank" rel="noopener noreferrer">View sale listing</a></div>
           {/if}
-          {#if polish.setId && polish.setName}
-            <div class="tile-brand"><a href={`/sets/${polish.setId}`}>{polish.setName}</a></div>
+          {#if polish.collectionId && polish.collectionName}
+            <div class="tile-brand"><a href={`/collections/${polish.collectionId}`}>{polish.collectionName}</a></div>
           {/if}
           <div class="tile-meta">
             <span class="preset-tonal badge">{polish.type}</span>

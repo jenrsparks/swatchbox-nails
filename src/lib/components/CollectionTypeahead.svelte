@@ -52,20 +52,20 @@
   }
 </script>
 
-<div class="set-typeahead">
-  <input type="hidden" name="setId" value={selected ?? ''} />
+<div class="collection-typeahead">
+  <input type="hidden" name="collectionId" value={selected ?? ''} />
   <input
     class="tag-typeahead"
     type="text"
     value={query || selectedName}
-    placeholder="Choose a set"
-    aria-label="Choose a set"
+    placeholder="Choose a collection"
+    aria-label="Choose a collection"
     autocomplete="off"
     role="combobox"
     aria-autocomplete="list"
     aria-expanded={open && candidates.length > 0}
-    aria-controls="set-options"
-    aria-activedescendant={activeIndex >= 0 ? `set-option-${activeIndex}` : undefined}
+    aria-controls="collection-options"
+    aria-activedescendant={activeIndex >= 0 ? `collection-option-${activeIndex}` : undefined}
     onfocus={() => open = true}
     onblur={() => { open = false; activeIndex = -1; }}
     oninput={(event) => {
@@ -79,10 +79,10 @@
     <button type="button" class="tag-remove" aria-label={`Clear ${selectedName}`} onclick={clear}>×</button>
   {/if}
   {#if open && candidates.length}
-    <div id="set-options" class="tag-options" role="listbox" tabindex="-1">
+    <div id="collection-options" class="tag-options" role="listbox" tabindex="-1">
       {#each candidates as option, index}
         <button
-          id={`set-option-${index}`}
+          id={`collection-option-${index}`}
           class={activeIndex === index ? 'tag-option active' : 'tag-option'}
           type="button"
           tabindex="-1"

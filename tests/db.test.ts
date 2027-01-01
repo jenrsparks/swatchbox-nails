@@ -75,9 +75,52 @@ describe('persistent catalog and identity data', () => {
     const db = getDb();
     const columns = db.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
     expect(columns.map((column) => column.name)).toContain('inventory_id');
-    expect(columns.map((column) => column.name)).not.toContain('collection_id');
+    expect(columns.map((column) => column.name)).toContain('collection_id');
     expect((db.prepare('SELECT inventory_id FROM polishes WHERE name = ?').get('Berry') as { inventory_id: string }).inventory_id)
       .toBe('old-id');
+  });
+
+  it('renames Sets and their polish references to Collections without losing associations', () => {
+    dataDir = mkdtempSync(join(tmpdir(), 'swatchbox-sets-migration-'));
+    const legacyDb = new Database(join(dataDir, 'swatchbox.sqlite'));
+    legacyDb.exec(`
+      CREATE TABLE sets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        link TEXT NOT NULL DEFAULT '',
+        image_filename TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE TABLE polishes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        brand_id INTEGER NOT NULL,
+        type_id INTEGER NOT NULL,
+        collection_id TEXT UNIQUE,
+        product_url TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        set_id INTEGER REFERENCES sets(id) ON DELETE SET NULL
+      );
+      INSERT INTO sets (name, image_filename) VALUES ('Spring', 'spring.webp');
+      INSERT INTO polishes (name, brand_id, type_id, collection_id, set_id)
+        VALUES ('Berry', 1, 1, 'old-inventory-id', 1);
+    `);
+    legacyDb.close();
+    process.env.DATA_DIR = dataDir;
+
+    const db = getDb();
+    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[];
+    expect(tables.map((table) => table.name)).toContain('collections');
+    expect(tables.map((table) => table.name)).not.toContain('sets');
+    const migratedPolish = db.prepare('SELECT inventory_id, collection_id FROM polishes WHERE name = ?')
+      .get('Berry') as { inventory_id: string; collection_id: number };
+    expect(migratedPolish).toEqual({ inventory_id: 'old-inventory-id', collection_id: 1 });
+    expect(db.pragma('foreign_key_check')).toEqual([]);
+    db.prepare('DELETE FROM collections WHERE id = ?').run(1);
+    expect((db.prepare('SELECT collection_id FROM polishes WHERE name = ?').get('Berry') as { collection_id: number | null }).collection_id)
+      .toBeNull();
   });
 
   it('limits private-note search to the signed-in user and persists hashed sessions', () => {
@@ -93,25 +136,25 @@ describe('persistent catalog and identity data', () => {
     expect(verifyPassword('a-secure-test-password', (db.prepare('SELECT password_hash FROM users WHERE id = ?').get(users[0].id) as { password_hash: string }).password_hash)).toBe(true);
   });
 
-  it('supports one Set per polish and preserves polishes when a Set is deleted', () => {
+  it('supports one Collection per polish and preserves polishes when a Collection is deleted', () => {
     const { db, polishId } = setup();
-    const setId = Number(db.prepare(
-      'INSERT INTO sets(name, description, link) VALUES (?, ?, ?)'
+    const collectionId = Number(db.prepare(
+      'INSERT INTO collections(name, description, link) VALUES (?, ?, ?)'
     ).run('Summer 2026', 'Bright collection', 'https://example.com/summer').lastInsertRowid);
-    db.prepare('UPDATE polishes SET set_id = ? WHERE id = ?').run(setId, polishId);
-    expect((db.prepare('SELECT set_id FROM polishes WHERE id = ?').get(polishId) as { set_id: number }).set_id).toBe(setId);
+    db.prepare('UPDATE polishes SET collection_id = ? WHERE id = ?').run(collectionId, polishId);
+    expect((db.prepare('SELECT collection_id FROM polishes WHERE id = ?').get(polishId) as { collection_id: number }).collection_id).toBe(collectionId);
 
-    db.prepare('DELETE FROM sets WHERE id = ?').run(setId);
+    db.prepare('DELETE FROM collections WHERE id = ?').run(collectionId);
     expect(db.prepare('SELECT id FROM polishes WHERE id = ?').get(polishId)).toBeTruthy();
-    expect((db.prepare('SELECT set_id FROM polishes WHERE id = ?').get(polishId) as { set_id: number | null }).set_id).toBeNull();
+    expect((db.prepare('SELECT collection_id FROM polishes WHERE id = ?').get(polishId) as { collection_id: number | null }).collection_id).toBeNull();
   });
 
-  it('stores an optional Set picture filename', () => {
+  it('stores an optional Collection picture filename', () => {
     const { db } = setup();
-    const setId = Number(db.prepare(
-      'INSERT INTO sets(name, image_filename) VALUES (?, ?)'
+    const collectionId = Number(db.prepare(
+      'INSERT INTO collections(name, image_filename) VALUES (?, ?)'
     ).run('Spring', 'spring.webp').lastInsertRowid);
-    expect((db.prepare('SELECT image_filename FROM sets WHERE id = ?').get(setId) as { image_filename: string }).image_filename).toBe('spring.webp');
+    expect((db.prepare('SELECT image_filename FROM collections WHERE id = ?').get(collectionId) as { image_filename: string }).image_filename).toBe('spring.webp');
   });
 
   it('stores an optional polish product URL', () => {

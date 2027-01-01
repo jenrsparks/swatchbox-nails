@@ -15,13 +15,13 @@ export const load: PageServerLoad = ({ cookies }) => {
 };
 
 export const actions: Actions = {
-  saveSet: async ({ request, cookies }) => {
+  saveCollection: async ({ request, cookies }) => {
     const user = requireUser(cookies);
     const form = await request.formData();
     const name = String(form.get('name') ?? '').trim();
     const description = String(form.get('description') ?? '').trim();
     const link = String(form.get('link') ?? '').trim();
-    if (!name) return fail(400, { message: 'Set name is required.' });
+    if (!name) return fail(400, { message: 'Collection name is required.' });
     if (link) {
       try {
         const url = new URL(link);
@@ -52,18 +52,18 @@ export const actions: Actions = {
     }
     const db = getDb();
     const result = db.prepare(
-      'INSERT INTO sets(name, description, link, image_filename) VALUES (?, ?, ?, ?)'
+      'INSERT INTO collections(name, description, link, image_filename) VALUES (?, ?, ?, ?)'
     ).run(name, description, link, imageFilename);
     const id = Number(result.lastInsertRowid);
     const savePolishes = db.transaction(() => {
       for (const polishId of new Set(form.getAll('polishId').map((value) => Number(value)).filter((value) => Number.isInteger(value) && value > 0))) {
         const exists = db.prepare('SELECT id FROM polishes WHERE id = ?').get(polishId);
-        if (exists) db.prepare('UPDATE polishes SET set_id = ? WHERE id = ?').run(id, polishId);
+        if (exists) db.prepare('UPDATE polishes SET collection_id = ? WHERE id = ?').run(id, polishId);
       }
     });
     savePolishes();
-    await writeCompletion({ actor: user.username, action: 'set.create', code: 'SET_SAVED', outcome: 'success' });
-    redirect(303, `/sets/${id}`);
+    await writeCompletion({ actor: user.username, action: 'collection.create', code: 'COLLECTION_SAVED', outcome: 'success' });
+    redirect(303, `/collections/${id}`);
   }
 };
 

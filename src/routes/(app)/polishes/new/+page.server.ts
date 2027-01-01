@@ -1,13 +1,13 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { getSetOptions, getTaxonomy } from '$lib/server/catalog';
+import { getCollectionOptions, getTaxonomy } from '$lib/server/catalog';
 import { requireUser } from '$lib/server/request-auth';
 import { getDb } from '$lib/server/db';
 import { writeCompletion } from '$lib/server/logging';
 
 export const load: PageServerLoad = ({ cookies }) => {
   requireUser(cookies);
-  return { taxonomy: getTaxonomy(), sets: getSetOptions() };
+  return { taxonomy: getTaxonomy(), collections: getCollectionOptions() };
 };
 
 export const actions: Actions = {
@@ -21,13 +21,13 @@ export const actions: Actions = {
     const productUrl = String(form.get('productUrl') ?? '').trim();
     if (productUrl && !isSafeHttpUrl(productUrl)) return fail(400, { message: 'Product URL must be a valid HTTP or HTTPS URL.' });
     const db = getDb();
-    const setId = Number(form.get('setId')) || null;
-    if (setId !== null && !db.prepare('SELECT id FROM sets WHERE id = ?').get(setId)) {
-      return fail(400, { message: 'Selected set was not found.' });
+    const collectionId = Number(form.get('collectionId')) || null;
+    if (collectionId !== null && !db.prepare('SELECT id FROM collections WHERE id = ?').get(collectionId)) {
+      return fail(400, { message: 'Selected collection was not found.' });
     }
     const duplicate = db.prepare('SELECT p.id FROM polishes p WHERE p.brand_id = ? AND p.name = ? COLLATE NOCASE').get(brandId, name) as { id: number } | undefined;
-    const result = db.prepare('INSERT INTO polishes(name, brand_id, type_id, inventory_id, product_url, notes, set_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(name, brandId, typeId, String(form.get('inventoryId') ?? '').trim() || null, productUrl, String(form.get('notes') ?? '').trim(), setId);
+    const result = db.prepare('INSERT INTO polishes(name, brand_id, type_id, inventory_id, product_url, notes, collection_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(name, brandId, typeId, String(form.get('inventoryId') ?? '').trim() || null, productUrl, String(form.get('notes') ?? '').trim(), collectionId);
     const polishId = Number(result.lastInsertRowid);
     setTags(polishId, form);
     await writeCompletion({ actor: user.username, action: 'polish.create', code: duplicate ? 'WARN_DUPLICATE_MATCH' : 'POLISH_SAVED', outcome: duplicate ? 'warning' : 'success' });
