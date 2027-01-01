@@ -74,7 +74,7 @@ Rendered immediately below the header **only** when `adminMode === true`. States
 Positioned `absolute` inside the app container (never escaping the rendered app frame):
 - **Desktop (`> 390px`):** `260px` left slide-over panel with dimmed backdrop.
 - **Mobile (`≤ 390px`):** Full-screen takeover (`width: 100%`, `border-right: none`) with a crisp **`×`** close button at the top right.
-- **Links:** Inventory, `+ Add Polish`, Brands, Tags & Types, divider, Admin & Users, Operational Logs, divider, `Sign Out` (danger-colored).
+- **Links:** Inventory (polishes), Nail Care Products, a section-aware `+ Add Polish` / `+ Add Nail Care Product`, Brands, Tags & Types, divider, Admin & Users, Operational Logs, divider, `Sign Out` (danger-colored).
 - **Footer:** Displays `Signed in as <Username>`.
 - **Dismissal:** Backdrop click, `×` button, link selection, or `Escape` key.
 
@@ -89,12 +89,14 @@ Positioned `absolute` inside the app container (never escaping the rendered app 
 - Error banner on failed login; logs `ERR_INVALID_CREDENTIALS` with `actor: "unauthenticated"` and **no password or hash**.
 - Displays helper note about 30-day inactivity session expiry.
 
-### 4.2 Shared Inventory (`REQ-023` – `REQ-026`)
+### 4.2 Shared Inventory (`REQ-023` – `REQ-026`, `REQ-074`)
+
+The inventory has two views built from the same screens: **Polishes** (`/polishes`) and **Nail Care Products** (`/nail-care`), each with its own `new`, `{id}`, and `{id}/edit` routes. Opening an item under the wrong view redirects to the correct one. The layout below applies to both, with view-appropriate titles and button labels.
 
 - **Header row:** Title (`Shared Inventory`), live count (`X of Y polishes • Showing <User>'s rating`), primary **`+ Add Polish`** button.
 - **Compact single-row filter bar:**
   - Case-insensitive search input (name, brand, notes, `#ID`, inventory ID).
-  - Five multi-choice dropdown popovers: **Brand**, **Type**, **Color**, **Finish**, **Effect**.
+  - Multi-choice dropdown popovers: **Brand**, **Color**, **Finish**, **Effect**, plus **Nail Care Type** in the Nail Care view. Options are limited to the current view's products.
     - Multiple selections within a category match **ANY** selected value; different categories match **ALL**.
     - Trigger buttons show an accent count badge when selections are active and a `Clear` footer button inside the popover.
   - **Sort dropdown:**
@@ -110,7 +112,7 @@ Positioned `absolute` inside the app container (never escaping the rendered app 
 - **Polish Tile contents:**
   - Cover swatch preview (`86px` height) with optional photo-count badge in top-right corner; clicking opens Polish Detail.
   - Polish name (truncated single line with `title` tooltip), uppercase brand subtitle.
-  - Compact badges: product type, `#ID`, and optional inventory ID.
+  - Compact badges: nail care type (Nail Care view only), `#ID`, and optional inventory ID.
   - Bottom row: **only the current user's interactive SVG half-star rating** (`size: sm`). Other users' ratings are intentionally omitted from tiles and displayed inside Polish Detail.
 
 ### 4.3 Polish Detail (`REQ-014`, `REQ-016`, `REQ-022`, `REQ-027` – `REQ-032`)
@@ -122,7 +124,7 @@ Positioned `absolute` inside the app container (never escaping the rendered app 
   - Actions: `Set as Cover`, `Remove Photo` (if cover is removed, auto-reassigns to the first remaining photo; if none remain, polish has no cover), and `+ Add Photo`.
   - Helper text: max `25 MB`, compressed to `2,048px` longest edge, EXIF/location stripped.
 - **Right column — Details, Ratings & Personal Note:**
-  - Badges (`#ID`, inventory ID if present, product type), title, uppercase brand, and `Edit` / `Delete` buttons.
+  - Badges (`#ID`, inventory ID if present, and nail care type for nail care products), title, uppercase brand, and `Edit` / `Delete` buttons.
   - `Delete` opens a confirmation modal warning that deletion is permanent and the sequential ID will not be reused.
   - Grouped tag badges (Colors, Finishes, Effects) and **Shared Notes**.
   - **Attributed Ratings:**
@@ -136,7 +138,7 @@ Positioned `absolute` inside the app container (never escaping the rendered app 
 ### 4.4 Add / Edit Polish Form (`REQ-012`, `REQ-015`, `REQ-019`, `REQ-020`, `REQ-064`)
 
 - Centered single-panel form (`max-width: 720px`).
-- Fields: `Brand *`, `Product Type *`, `Polish Name *`, `Inventory ID` (optional, unique when provided).
+- Fields: `Brand *`, `Type *` (Polish or Nail Care, preselected by view), `Nail Care Type *` (shown only for Nail Care, no default), name *, `Inventory ID` (optional, unique when provided). Changing `Type` on edit moves the product to the other view.
 - **Live duplicate warning banner:** Displays non-blocking amber warning if matching `Brand + Name` already exists; user may still save.
 - **Skeleton UI–style Input Chips (Colors, Finishes, Effects):**
   - Replaces toggled pill grids with a bordered chip container holding **removable pills** (each with an accessible right-side **`×`** button) and an inline typeahead text input.
@@ -151,7 +153,7 @@ Positioned `absolute` inside the app container (never escaping the rendered app 
 
 ### 4.6 Tags & Types (`REQ-018` – `REQ-021`)
 
-- **Product Types** panel: inline add input + table showing usage count and `Delete` button (`disabled` when in use).
+- **Nail Care Types** panel: inline add input + table showing usage count and `Delete` button (`disabled` when in use).
 - **Tag categories** (`color`, `finish`, `effect`): separate panels with inline add inputs and removable tag chips (`×` removes the tag from all associated polishes).
 
 ### 4.7 Admin & Users (`REQ-002`, `REQ-004`, `REQ-007`, `REQ-052` – `REQ-055`, `REQ-065` – `REQ-068`)

@@ -20,7 +20,7 @@
     type="search"
     name="q"
     value={data.filters.search}
-    placeholder="Search collection name, description, link, or polishes"
+    placeholder="Search collection name, description, link, or products"
     aria-label="Search collections"
   />
   <select name="sort" aria-label="Sort collections">
@@ -41,12 +41,12 @@
           {:else if collection.polishes[0]?.coverUrl}
             <img src={collection.polishes[0].coverUrl} alt={`${collection.name} cover`} />
           {:else}
-            <span>No Polish Photos</span>
+            <span>No Product Photos</span>
           {/if}
         </div>
         <div class="tile-body">
           <a class="tile-title" href={`/collections/${collection.id}`}>{collection.name}</a>
-          <div class="tile-brand">{collection.polishes.length} polish{collection.polishes.length === 1 ? '' : 'es'}</div>
+          <div class="tile-brand">{collection.polishes.length} product{collection.polishes.length === 1 ? '' : 's'}</div>
           {#if collection.description}<p class="muted">{collection.description}</p>{/if}
         </div>
       </article>

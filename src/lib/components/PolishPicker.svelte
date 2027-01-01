@@ -72,8 +72,8 @@
     class="tag-typeahead"
     type="text"
     value={query}
-    placeholder="Type to add polishes…"
-    aria-label="Add polishes"
+    placeholder="Type to add products…"
+    aria-label="Add products"
     autocomplete="off"
     role="combobox"
     aria-autocomplete="list"

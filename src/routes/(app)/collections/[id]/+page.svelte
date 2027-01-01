@@ -1,5 +1,6 @@
 <script lang="ts">
   import ConfirmAction from '$lib/components/ConfirmAction.svelte';
+  import { productPath } from '$lib/products';
   import type { PageProps } from './$types';
   let { data }: PageProps = $props();
   const selected = $derived(data.selected);
@@ -16,7 +17,7 @@
       fields={{ id: selected.id }}
       label="Delete"
       title={`Delete ${selected.name}?`}
-      description="This removes the collection, but keeps every associated polish. Polishes will no longer belong to this collection."
+      description="This removes the collection, but keeps every associated product. Products will no longer belong to this collection."
       confirmLabel="Delete Collection"
     />
   </div>
@@ -34,23 +35,23 @@
     {/if}
   </div>
   <div class="panel">
-    <h2>Polishes ({selected.polishes.length})</h2>
+    <h2>Products ({selected.polishes.length})</h2>
     {#if selected.polishes.length}
       <div class="tile-grid">
         {#each selected.polishes as polish}
           <article class="polish-tile">
-            <a class="swatch-box" href={`/polishes/${polish.id}`}>
+            <a class="swatch-box" href={productPath(polish)}>
               {#if polish.coverUrl}<img src={polish.coverUrl} alt={`${polish.name} swatch`} />{:else}<span>No Photo</span>{/if}
             </a>
             <div class="tile-body">
-              <a class="tile-title" href={`/polishes/${polish.id}`}>{polish.name}</a>
+              <a class="tile-title" href={productPath(polish)}>{polish.name}</a>
               <div class="tile-brand">{polish.brand}</div>
             </div>
           </article>
         {/each}
       </div>
     {:else}
-      <p class="muted">No polishes belong to this collection.</p>
+      <p class="muted">No products belong to this collection.</p>
     {/if}
   </div>
 </section>

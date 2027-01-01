@@ -15,7 +15,7 @@
     <label>Link <input name="link" type="url" placeholder="https://" maxlength="2000" /></label>
     <label>Picture <input name="image" type="file" accept="image/*,.heic,.heif" /></label>
     <fieldset>
-      <legend>Polishes</legend>
+      <legend>Products</legend>
       <PolishPicker options={data.polishes} selected={[]} />
     </fieldset>
     <div class="button-row">

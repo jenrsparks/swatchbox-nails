@@ -31,7 +31,7 @@
       message="Maximum 25 MB. Images are resized to 2048 px and stripped of metadata; the original is not retained."
     />
     <fieldset>
-      <legend>Polishes</legend>
+      <legend>Products</legend>
       <PolishPicker
         options={data.polishes}
         selected={data.selected.polishes.map((polish) => ({ id: polish.id, name: polish.name, brand: polish.brand }))}

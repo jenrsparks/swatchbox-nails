@@ -1,9 +1,11 @@
 import { getDb } from './db';
+import type { ProductType } from '../products';
 
 export type CatalogFilter = {
+  type?: ProductType;
   search?: string;
   brands?: string[];
-  types?: string[];
+  careTypes?: string[];
   colors?: string[];
   finishes?: string[];
   effects?: string[];
@@ -19,8 +21,9 @@ export interface PolishCatalogEntry {
   createdAt: string;
   brandId: number;
   brand: string;
-  typeId: number;
-  type: string;
+  type: ProductType;
+  nailCareTypeId: number | null;
+  nailCareType: string | null;
   myRating: number | null;
   tags: { color: string[]; finish: string[]; effect: string[] };
   ratings: { userId: number; username: string; value: number; active: boolean }[];
@@ -40,6 +43,7 @@ export interface CatalogCollection {
   polishes: {
     id: number;
     name: string;
+    type: ProductType;
     brand: string;
     coverUrl: string | null;
   }[];
@@ -75,10 +79,14 @@ export function getPolishes(userId: number, filter: CatalogFilter = {}) {
     clauses.push(`b.name IN (${brandNames.map(() => '?').join(',')})`);
     params.push(...brandNames);
   }
-  const typeNames = normalizedNames(filter.types);
-  if (typeNames.length) {
-    clauses.push(`pt.name IN (${typeNames.map(() => '?').join(',')})`);
-    params.push(...typeNames);
+  if (filter.type) {
+    clauses.push('p.type = ?');
+    params.push(filter.type);
+  }
+  const careTypeNames = normalizedNames(filter.careTypes);
+  if (careTypeNames.length) {
+    clauses.push(`nct.name IN (${careTypeNames.map(() => '?').join(',')})`);
+    params.push(...careTypeNames);
   }
   for (const [category, names] of [
     ['color', normalizedNames(filter.colors)],
@@ -103,11 +111,11 @@ export function getPolishes(userId: number, filter: CatalogFilter = {}) {
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const polishes = db.prepare(`
     SELECT p.id, p.name, p.inventory_id AS inventoryId, p.product_url AS productUrl, p.notes, p.created_at AS createdAt,
-      b.id AS brandId, b.name AS brand, pt.id AS typeId, pt.name AS type,
+      b.id AS brandId, b.name AS brand, p.type, nct.id AS nailCareTypeId, nct.name AS nailCareType,
       my_rating.value AS myRating, p.collection_id AS collectionId, c.name AS collectionName
     FROM polishes p
     JOIN brands b ON b.id = p.brand_id
-    JOIN product_types pt ON pt.id = p.type_id
+    LEFT JOIN nail_care_types nct ON nct.id = p.nail_care_type_id
     LEFT JOIN collections c ON c.id = p.collection_id
     LEFT JOIN ratings my_rating ON my_rating.polish_id = p.id AND my_rating.user_id = ?
     ${where}
@@ -148,14 +156,36 @@ export function getTaxonomy() {
   const db = getDb();
   return {
     brands: db.prepare(`
-      SELECT b.id, b.name, b.website, COUNT(p.id) AS polishCount FROM brands b
+      SELECT b.id, b.name, b.website, COUNT(p.id) AS productCount FROM brands b
       LEFT JOIN polishes p ON p.brand_id = b.id GROUP BY b.id ORDER BY b.name COLLATE NOCASE
-    `).all() as { id: number; name: string; website: string; polishCount: number }[],
-    types: db.prepare(`
-      SELECT t.id, t.name, COUNT(p.id) AS polishCount FROM product_types t
-      LEFT JOIN polishes p ON p.type_id = t.id GROUP BY t.id ORDER BY t.name COLLATE NOCASE
-    `).all() as { id: number; name: string; polishCount: number }[],
+    `).all() as { id: number; name: string; website: string; productCount: number }[],
+    nailCareTypes: db.prepare(`
+      SELECT t.id, t.name, COUNT(p.id) AS productCount FROM nail_care_types t
+      LEFT JOIN polishes p ON p.nail_care_type_id = t.id GROUP BY t.id ORDER BY t.name COLLATE NOCASE
+    `).all() as { id: number; name: string; productCount: number }[],
     tags: db.prepare('SELECT id, category, name FROM tags ORDER BY category, name COLLATE NOCASE').all() as { id: number; category: string; name: string }[]
+  };
+}
+
+// Brand and tag choices limited to what the products of one type actually use.
+export function getFilterOptions(type: ProductType) {
+  const db = getDb();
+  const brands = db.prepare(`
+    SELECT DISTINCT b.name FROM brands b JOIN polishes p ON p.brand_id = b.id
+    WHERE p.type = ? ORDER BY b.name COLLATE NOCASE
+  `).all(type) as { name: string }[];
+  const tags = db.prepare(`
+    SELECT DISTINCT t.category, t.name FROM tags t
+    JOIN polish_tags pt ON pt.tag_id = t.id JOIN polishes p ON p.id = pt.polish_id
+    WHERE p.type = ? ORDER BY t.name COLLATE NOCASE
+  `).all(type) as { category: string; name: string }[];
+  const tagNames = (category: string) => tags.filter((tag) => tag.category === category).map((tag) => tag.name);
+  return {
+    brands: brands.map((brand) => brand.name),
+    careTypes: getTaxonomy().nailCareTypes.map((careType) => careType.name),
+    colors: tagNames('color'),
+    finishes: tagNames('finish'),
+    effects: tagNames('effect')
   };
 }
 
@@ -205,12 +235,12 @@ export function getCollections(filter: CollectionFilter = {}) {
   `).all(...params) as { id: number; name: string; description: string; link: string; imageFilename: string; createdAt: string }[];
 
   const polishRows = db.prepare(`
-    SELECT p.id, p.name, p.collection_id, b.name AS brand,
+    SELECT p.id, p.name, p.type, p.collection_id, b.name AS brand,
       (SELECT '/images/' || ph.id FROM photos ph WHERE ph.polish_id = p.id
        ORDER BY ph.is_cover DESC, ph.id LIMIT 1) AS coverUrl
     FROM polishes p
     JOIN brands b ON b.id = p.brand_id
-  `).all() as { id: number; name: string; collection_id: number | null; brand: string; coverUrl: string | null }[];
+  `).all() as { id: number; name: string; type: ProductType; collection_id: number | null; brand: string; coverUrl: string | null }[];
 
   return collections.map((collection): CatalogCollection => ({
     id: collection.id,
@@ -221,7 +251,7 @@ export function getCollections(filter: CollectionFilter = {}) {
     createdAt: collection.createdAt,
     polishes: polishRows
       .filter((polish) => polish.collection_id === collection.id)
-      .map((polish) => ({ id: polish.id, name: polish.name, brand: polish.brand, coverUrl: polish.coverUrl }))
+      .map((polish) => ({ id: polish.id, name: polish.name, type: polish.type, brand: polish.brand, coverUrl: polish.coverUrl }))
   }));
 }
 

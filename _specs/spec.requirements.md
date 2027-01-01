@@ -26,7 +26,7 @@ Either person can create brands and polishes, organize them, and find them later
 
 **Acceptance scenarios:**
 
-1. **Given** a brand exists, **when** a signed-in user creates a polish with its name, brand, and product type, **then** the polish appears in the shared inventory with a unique ID.
+1. **Given** a brand exists, **when** a signed-in user creates a polish with its name and brand, **then** the polish appears in the shared inventory with a unique ID.
 2. **Given** both people use the app, **when** either changes a shared brand or polish, **then** the other sees the updated record.
 3. **Given** a matching brand and polish name already exist, **when** a user adds another matching polish, **then** the app warns about the possible duplicate but permits saving.
 4. **Given** an inventory with tagged products, **when** a user searches and applies filters, **then** only matching products are shown.
@@ -72,7 +72,7 @@ The household can inspect operation outcomes and diagnose warnings and errors wi
 ### Edge cases
 
 - Deleting a brand with associated polishes is blocked until those polishes are reassigned or deleted.
-- Deleting a tag removes its associations; an in-use product type cannot be deleted until its polishes are reassigned.
+- Deleting a tag removes its associations; an in-use nail care type cannot be deleted until its products are reassigned.
 - Deleting a polish requires confirmation and permanently removes its photos and ratings; recovery depends on backups.
 - Removing the cover photo selects another remaining photo; if none remain, the polish has no cover.
 - Restoring an older backup can lose subsequent changes and IDs. IDs assigned after that backup can be reused after the restore.
@@ -104,7 +104,8 @@ Unless explicitly marked **Later**, each requirement is in scope for v1.
 - **REQ-009:** Either user MUST be able to create and edit brands. A brand requires a name and may have a website.
 - **REQ-010:** Brand names MUST be unique regardless of capitalization. A user attempting to add a duplicate MUST be warned and able to select the existing brand.
 - **REQ-011:** A brand with associated polishes MUST NOT be deleted until those polishes are reassigned or deleted.
-- **REQ-012:** Either user MUST be able to create and edit a polish entry with a required name, brand, and product type, and optional shared notes, tags, and photos. The name may contain a shade name or number.
+- **REQ-012:** Either user MUST be able to create and edit a product entry with a required name, brand, and type (Polish or Nail Care), and optional shared notes, tags, and photos. A Nail Care product MUST also have a nail care type; a polish MUST NOT have one. The name may contain a shade name or number.
+- **REQ-074:** Polishes and Nail Care Products MUST have separate list, add, detail, and edit views under their own addresses. Changing a product's type on edit MUST move it to the other view while preserving its ID, inventory ID, tags, ratings, notes, photos, and collection memberships. Requirements below that mention a polish apply to both kinds unless stated otherwise.
 - **REQ-013:** Each new polish MUST receive a permanent, automatically assigned sequential numeric ID starting at 1. IDs MUST NOT be reused during normal operation, including after deletion. Restoring an older backup can cause IDs assigned after that backup to be reused.
 - **REQ-014:** The ID and inventory ID, when present, MUST be visible in polish details and searchable.
 - **REQ-015:** When a new polish has the same brand and name as an existing polish, the app MUST warn of the possible duplicate but allow the user to save it.
@@ -115,9 +116,9 @@ Unless explicitly marked **Later**, each requirement is in scope for v1.
 
 ### Types, tags, and ratings
 
-- **REQ-018:** Product types MUST initially include polish, top coat, base coat, strengthener, and ridge filler. Either user MUST be able to add and rename types; a type in use cannot be deleted until its polishes are reassigned.
+- **REQ-018:** The product type is fixed: Polish or Nail Care. Nail care types MUST initially include top coat, base coat, strengthener, and ridge filler. Either user MUST be able to add and rename nail care types; a nail care type in use cannot be deleted until its products are reassigned.
 - **REQ-019:** Either user MUST be able to create, rename, and delete reusable color, finish, and effect tags. A polish may have multiple tags in each category, or none. Deleting a tag removes it from associated polishes.
-- **REQ-020:** Product type names MUST be unique regardless of capitalization. Tag names MUST be unique regardless of capitalization within their category; the same name may exist in different categories.
+- **REQ-020:** Nail care type names MUST be unique regardless of capitalization. Tag names MUST be unique regardless of capitalization within their category; the same name may exist in different categories.
 - **REQ-021:** The initial tags MUST include:
   - Colors: black, white, gray, red, orange, yellow, green, blue, purple, pink, brown, nude, and clear.
   - Finishes: glossy, matte, and satin.
@@ -127,8 +128,8 @@ Unless explicitly marked **Later**, each requirement is in scope for v1.
 ### Inventory discovery
 
 - **REQ-023:** The inventory MUST support case-insensitive partial-text search across polish names, brand names, and shared notes, as well as an inventory ID lookup.
-- **REQ-024:** The inventory MUST support combinable filters for brand, product type, colors, finishes, and effects. Multiple selections within one category match any selected value; different categories must all match.
-- **REQ-025:** The inventory overview MUST show each polish's cover image when available, name, brand, product type, and attributed ratings.
+- **REQ-024:** The inventory MUST support combinable filters for brand, colors, finishes, and effects, plus nail care type in the Nail Care Products view. Filter options MUST reflect only the products in the current view. Multiple selections within one category match any selected value; different categories must all match.
+- **REQ-025:** The inventory overview MUST show each polish's cover image when available, name, brand, nail care type (Nail Care Products view only), and attributed ratings.
 - **REQ-026:** Users MUST be able to sort the inventory by name, brand, date added, or either active person's rating.
 - **REQ-072:** Inventory search MUST also match the signed-in user's own personal notes, using case-insensitive partial text. Another user's personal notes MUST NOT affect search results or result counts and MUST NOT be included in responses.
 
@@ -195,9 +196,9 @@ Unless explicitly marked **Later**, each requirement is in scope for v1.
 
 - **Account:** An active or inactive household identity; active accounts may have administrator privileges.
 - **Brand:** A uniquely named brand with an optional website and associated polishes.
-- **Polish:** A shared product entry with a sequential ID, an inventory ID, name, brand, type, optional shared notes, tags, photos, and personal ratings.
+- **Polish:** A shared product entry with a sequential ID, an inventory ID, name, brand, type (Polish or Nail Care), a nail care type for Nail Care only, optional shared notes, tags, photos, and personal ratings. Nail care products share this entity.
 - **Personal note:** An optional note belonging to one user and one polish, private from other users through the app.
-- **Product type and tag:** Reusable user-managed classifications; tags are grouped as color, finish, or effect.
+- **Nail care type and tag:** Reusable user-managed classifications; tags are grouped as color, finish, or effect.
 - **Rating:** One person's optional rating of a polish, attributed to that person.
 - **Photo:** A compressed, stored image associated with a polish or, later, a manicure; a polish may designate one as its cover.
 - **Manicure (later):** A person's dated record with one or more polish associations, optional notes, rating, and photos.
