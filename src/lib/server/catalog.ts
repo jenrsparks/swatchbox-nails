@@ -10,10 +10,11 @@ export type CatalogFilter = {
   sort?: string;
 };
 
-export interface InventoryPolish {
+export interface PolishCatalogEntry {
   id: number;
   name: string;
   collectionId: string | null;
+  productUrl: string;
   notes: string;
   createdAt: string;
   brandId: number;
@@ -53,7 +54,7 @@ function normalizedNames(values: string[] | undefined): string[] {
   return [...new Set((values ?? []).map((value) => value.trim()).filter(Boolean))];
 }
 
-export function getInventory(userId: number, filter: CatalogFilter = {}) {
+export function getPolishes(userId: number, filter: CatalogFilter = {}) {
   const db = getDb();
   const clauses: string[] = [];
   const params: (string | number)[] = [userId];
@@ -101,7 +102,7 @@ export function getInventory(userId: number, filter: CatalogFilter = {}) {
   const order = orderBy[filter.sort ?? ''] ?? 'p.name COLLATE NOCASE';
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const polishes = db.prepare(`
-    SELECT p.id, p.name, p.collection_id AS collectionId, p.notes, p.created_at AS createdAt,
+    SELECT p.id, p.name, p.collection_id AS collectionId, p.product_url AS productUrl, p.notes, p.created_at AS createdAt,
       b.id AS brandId, b.name AS brand, pt.id AS typeId, pt.name AS type,
       my_rating.value AS myRating, p.set_id AS setId, s.name AS setName
     FROM polishes p
@@ -111,7 +112,7 @@ export function getInventory(userId: number, filter: CatalogFilter = {}) {
     LEFT JOIN ratings my_rating ON my_rating.polish_id = p.id AND my_rating.user_id = ?
     ${where}
     ORDER BY ${order}
-  `).all(...params) as Omit<InventoryPolish, 'tags' | 'ratings' | 'photos' | 'personalNote'>[];
+  `).all(...params) as Omit<PolishCatalogEntry, 'tags' | 'ratings' | 'photos' | 'personalNote'>[];
 
   const tagRows = db.prepare(`
     SELECT pt.polish_id, t.category, t.name FROM polish_tags pt
@@ -125,7 +126,7 @@ export function getInventory(userId: number, filter: CatalogFilter = {}) {
   const ownNotes = db.prepare('SELECT polish_id, note FROM personal_notes WHERE user_id = ?')
     .all(userId) as { polish_id: number; note: string }[];
 
-  return polishes.map((polish): InventoryPolish => {
+  return polishes.map((polish): PolishCatalogEntry => {
     const id = polish.id;
     const tags = { color: [] as string[], finish: [] as string[], effect: [] as string[] };
     for (const tag of tagRows) if (tag.polish_id === id) tags[tag.category as keyof typeof tags].push(tag.name);

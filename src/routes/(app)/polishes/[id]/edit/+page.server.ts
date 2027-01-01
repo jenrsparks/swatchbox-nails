@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { getInventory, getSetOptions, getTaxonomy } from '$lib/server/catalog';
+import { getPolishes, getSetOptions, getTaxonomy } from '$lib/server/catalog';
 import { requireUser } from '$lib/server/request-auth';
 import { getDb } from '$lib/server/db';
 import { writeCompletion } from '$lib/server/logging';
@@ -9,7 +9,7 @@ export const load: PageServerLoad = ({ cookies, params }) => {
   const user = requireUser(cookies);
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) error(404, 'Polish not found');
-  const selected = getInventory(user.id).find((polish) => polish.id === id);
+  const selected = getPolishes(user.id).find((polish) => polish.id === id);
   if (!selected) error(404, 'Polish not found');
   return { selected, taxonomy: getTaxonomy(), sets: getSetOptions() };
 };
@@ -23,13 +23,15 @@ export const actions: Actions = {
     const brandId = Number(form.get('brandId'));
     const typeId = Number(form.get('typeId'));
     if (!name || !brandId || !typeId) return fail(400, { message: 'Name, brand, and product type are required.' });
+    const productUrl = String(form.get('productUrl') ?? '').trim();
+    if (productUrl && !isSafeHttpUrl(productUrl)) return fail(400, { message: 'Product URL must be a valid HTTP or HTTPS URL.' });
     const db = getDb();
     const setId = Number(form.get('setId')) || null;
     if (setId !== null && !db.prepare('SELECT id FROM sets WHERE id = ?').get(setId)) {
       return fail(400, { message: 'Selected set was not found.' });
     }
-    const result = db.prepare('UPDATE polishes SET name = ?, brand_id = ?, type_id = ?, collection_id = ?, notes = ?, set_id = ? WHERE id = ?')
-      .run(name, brandId, typeId, String(form.get('collectionId') ?? '').trim() || null, String(form.get('notes') ?? '').trim(), setId, id);
+    const result = db.prepare('UPDATE polishes SET name = ?, brand_id = ?, type_id = ?, collection_id = ?, product_url = ?, notes = ?, set_id = ? WHERE id = ?')
+      .run(name, brandId, typeId, String(form.get('collectionId') ?? '').trim() || null, productUrl, String(form.get('notes') ?? '').trim(), setId, id);
     if (!result.changes) return fail(404, { message: 'Polish not found.' });
     db.prepare('DELETE FROM polish_tags WHERE polish_id = ?').run(id);
     for (const category of ['color', 'finish', 'effect']) {
@@ -40,6 +42,15 @@ export const actions: Actions = {
       }
     }
     await writeCompletion({ actor: user.username, action: 'polish.update', code: 'POLISH_SAVED', outcome: 'success' });
-    redirect(303, `/inventory/${id}`);
+    redirect(303, `/polishes/${id}`);
   }
 };
+
+function isSafeHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}

@@ -4,18 +4,17 @@
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
-  let formName = $state(data.selected.name);
-  let formBrandId = $state(String(data.selected.brandId));
+  let formName = $state('');
+  let formBrandId = $state(data.taxonomy.brands[0]?.id ? String(data.taxonomy.brands[0].id) : '');
   const cats = ['color', 'finish', 'effect'] as const;
 </script>
 
-<svelte:head><title>Edit {data.selected.name} · SwatchBox</title></svelte:head>
+<svelte:head><title>Add Polish · SwatchBox</title></svelte:head>
 {#if form?.message}<p class="banner danger" role="alert">{form.message}</p>{/if}
 
 <section class="form-page">
-  <h1>Edit Polish #{data.selected.id}</h1>
+  <h1>Add Polish</h1>
   <form method="POST" action="?/savePolish" class="panel form-stack">
-    <input type="hidden" name="id" value={data.selected.id} />
     <div class="form-grid">
       <label>Brand *
         <select required name="brandId" bind:value={formBrandId}>
@@ -23,26 +22,27 @@
         </select>
       </label>
       <label>Product Type *
-        <select required name="typeId" value={data.selected.typeId}>
+        <select required name="typeId" value={data.taxonomy.types[0]?.id ?? ''}>
           {#each data.taxonomy.types as type}<option value={type.id}>{type.name}</option>{/each}
         </select>
       </label>
       <label>Polish Name * <input required name="name" bind:value={formName} maxlength="200" /></label>
-      <label>Collection ID <input name="collectionId" value={data.selected.collectionId ?? ''} maxlength="100" /></label>
+      <label>Collection ID <input name="collectionId" maxlength="100" /></label>
+      <label>Product URL <input type="url" name="productUrl" maxlength="2048" placeholder="https://..." /></label>
     </div>
     <label>Set
-      <SetTypeahead options={data.sets} selectedId={data.selected.setId} />
+      <SetTypeahead options={data.sets} selectedId={null} />
     </label>
     {#each cats as category}
       <fieldset>
         <legend>{category[0].toUpperCase() + category.slice(1)} tags</legend>
-        <TagPicker {category} options={data.taxonomy.tags.filter((tag) => tag.category === category).map((tag) => tag.name)} selected={data.selected.tags[category]} />
+        <TagPicker {category} options={data.taxonomy.tags.filter((tag) => tag.category === category).map((tag) => tag.name)} selected={[]} />
       </fieldset>
     {/each}
-    <label>Shared Notes <textarea name="notes" rows="4">{data.selected.notes}</textarea></label>
+    <label>Shared Notes <textarea name="notes" rows="4"></textarea></label>
     <div class="button-row">
-      <a class="button" href={`/inventory/${data.selected.id}`}>Cancel</a>
-      <button class="button primary" type="submit">Save Changes</button>
+      <a class="button" href="/polishes">Cancel</a>
+      <button class="button primary" type="submit">Save Polish</button>
     </div>
   </form>
 </section>

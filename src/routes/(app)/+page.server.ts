@@ -5,7 +5,7 @@ import { setAdminMode, verifyPassword } from '$lib/server/auth';
 import { requireUser } from '$lib/server/request-auth';
 import { writeCompletion } from '$lib/server/logging';
 
-export const load: PageServerLoad = () => redirect(308, '/inventory');
+export const load: PageServerLoad = () => redirect(308, '/polishes');
 
 export const actions: Actions = {
   enableAdmin: async ({ request, cookies }) => {

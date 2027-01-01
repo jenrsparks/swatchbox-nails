@@ -61,9 +61,9 @@
 <svelte:head><title>{selected.name} · SwatchBox</title></svelte:head>
 
 <div class="flex items-center justify-between gap-3">
-  <a class="btn btn-sm back" href="/inventory">← Back to Inventory</a>
+  <a class="btn btn-sm back" href="/polishes">← Back to Polishes</a>
   <div class="button-row flex items-center gap-2">
-    <a class="btn btn-sm" href={`/inventory/${selected.id}/edit`}>Edit</a>
+    <a class="btn btn-sm" href={`/polishes/${selected.id}/edit`}>Edit</a>
     <ConfirmAction
       action="?/deletePolish"
       fields={{ id: selected.id }}
@@ -100,6 +100,9 @@
           </span>
         </div>
         <p class="tile-brand">{selected.brand}</p>
+        {#if selected.productUrl}
+          <p class="tile-brand"><a href={selected.productUrl} target="_blank" rel="noopener noreferrer">View product / sale listing</a></p>
+        {/if}
         {#if selected.setId && selected.setName}
           <p class="tile-brand">Set: <a href={`/sets/${selected.setId}`}>{selected.setName}</a></p>
         {/if}

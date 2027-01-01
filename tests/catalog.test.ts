@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { closeDb, getDb } from '../src/lib/server/db';
-import { getInventory, getSets } from '../src/lib/server/catalog';
+import { getPolishes, getSets } from '../src/lib/server/catalog';
 
 let dataDir = '';
 
@@ -14,7 +14,7 @@ afterEach(() => {
   delete process.env.DATA_DIR;
 });
 
-describe('shared inventory search and filters', () => {
+describe('shared polish search and filters', () => {
   it('uses any selected value within a tag group and all selected groups together', () => {
     dataDir = mkdtempSync(join(tmpdir(), 'swatchbox-catalog-'));
     process.env.DATA_DIR = dataDir;
@@ -41,10 +41,10 @@ describe('shared inventory search and filters', () => {
     link.run(blueThermal, blue); link.run(blueThermal, thermal);
     link.run(redThermal, red); link.run(redThermal, thermal);
 
-    expect(getInventory(1, { colors: ['red', 'blue'], effects: ['glitter'] }).map((row) => row.name)).toEqual(['Berry']);
-    expect(getInventory(1, { search: 'SET-02' }).map((row) => row.name)).toEqual(['Blue Thermal']);
-    expect(getInventory(1, { search: String(blueThermal) }).map((row) => row.name)).toEqual(['Blue Thermal']);
-    expect(getInventory(1, { search: `#${blueThermal}` }).map((row) => row.name)).toEqual(['Blue Thermal']);
+    expect(getPolishes(1, { colors: ['red', 'blue'], effects: ['glitter'] }).map((row) => row.name)).toEqual(['Berry']);
+    expect(getPolishes(1, { search: 'SET-02' }).map((row) => row.name)).toEqual(['Blue Thermal']);
+    expect(getPolishes(1, { search: String(blueThermal) }).map((row) => row.name)).toEqual(['Blue Thermal']);
+    expect(getPolishes(1, { search: `#${blueThermal}` }).map((row) => row.name)).toEqual(['Blue Thermal']);
   });
 
   it('searches Sets and exposes their associated polishes', () => {

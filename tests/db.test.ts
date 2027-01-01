@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { closeDb, getDb } from '../src/lib/server/db';
 import { hashPassword, verifyPassword, createSession, findSession } from '../src/lib/server/auth';
-import { getInventory, getTaxonomy } from '../src/lib/server/catalog';
+import { getPolishes, getTaxonomy } from '../src/lib/server/catalog';
 
 let dataDir = '';
 
@@ -57,8 +57,8 @@ describe('persistent catalog and identity data', () => {
     const users = db.prepare('SELECT id, username FROM users ORDER BY id').all() as { id: number; username: string }[];
     db.prepare('INSERT INTO personal_notes(polish_id, user_id, note) VALUES (?, ?, ?)')
       .run(polishId, users[0].id, 'secret color note');
-    expect(getInventory(users[0].id, { search: 'secret color' })).toHaveLength(1);
-    expect(getInventory(users[1].id, { search: 'secret color' })).toHaveLength(0);
+    expect(getPolishes(users[0].id, { search: 'secret color' })).toHaveLength(1);
+    expect(getPolishes(users[1].id, { search: 'secret color' })).toHaveLength(0);
     const session = createSession(users[0].id);
     expect(findSession(session.token)?.username).toBe('Jen');
     expect((db.prepare('SELECT token_hash FROM sessions').get() as { token_hash: string }).token_hash).not.toBe(session.token);
@@ -84,5 +84,13 @@ describe('persistent catalog and identity data', () => {
       'INSERT INTO sets(name, image_filename) VALUES (?, ?)'
     ).run('Spring', 'spring.webp').lastInsertRowid);
     expect((db.prepare('SELECT image_filename FROM sets WHERE id = ?').get(setId) as { image_filename: string }).image_filename).toBe('spring.webp');
+  });
+
+  it('stores an optional polish product URL', () => {
+    const { db, polishId } = setup();
+    db.prepare('UPDATE polishes SET product_url = ? WHERE id = ?')
+      .run('https://example.com/products/berry', polishId);
+    expect((db.prepare('SELECT product_url FROM polishes WHERE id = ?').get(polishId) as { product_url: string }).product_url)
+      .toBe('https://example.com/products/berry');
   });
 });

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { setContext } from 'svelte';
+  import { onMount, setContext } from 'svelte';
   import { Dialog, Portal } from '@skeletonlabs/skeleton-svelte';
   import type { LayoutProps } from './$types';
 
@@ -45,7 +45,7 @@
     }
   }
 
-  $effect(() => {
+  onMount(() => {
     const saved = localStorage.getItem('swatchbox-theme');
     theme =
       saved === 'light' || saved === 'dark'
@@ -69,11 +69,11 @@
 
 <div class="app-frame">
   <aside class="sidebar-rail" aria-label="Primary Sidebar">
-    <a class="sidebar-brand" href="/inventory"><span class="diamond">◈</span> <span>SwatchBox</span></a>
-    <a class="btn preset-filled-primary-500 button primary" href="/inventory/new">+ Add Polish</a>
+    <a class="sidebar-brand" href="/polishes"><span class="diamond">◈</span> <span>SwatchBox</span></a>
+    <a class="btn preset-filled-primary-500 button primary" href="/polishes/new">+ Add Polish</a>
 
     <nav class="sidebar-nav" aria-label="Main Navigation">
-      <a href="/inventory">Inventory</a>
+      <a href="/polishes">Polishes</a>
       <a href="/sets">Sets</a>
       <a href="/brands">Brands</a>
       <a href="/taxonomy">Tags &amp; Types</a>
@@ -119,8 +119,8 @@
       >
         ☰
       </button>
-      <a class="sidebar-brand" href="/inventory"><span class="diamond">◈</span> <span>SwatchBox</span></a>
-      <a class="btn preset-filled-primary-500 button primary" href="/inventory/new">+ Add</a>
+      <a class="sidebar-brand" href="/polishes"><span class="diamond">◈</span> <span>SwatchBox</span></a>
+      <a class="btn preset-filled-primary-500 button primary" href="/polishes/new">+ Add</a>
     </header>
 
     {#if drawerOpen}
@@ -131,7 +131,7 @@
           <button class="drawer-close" type="button" aria-label="Close Menu" onclick={() => (drawerOpen = false)}>×</button>
         </div>
         <div class="sidebar-nav">
-          <a href="/inventory" onclick={() => (drawerOpen = false)}>Inventory</a>
+          <a href="/polishes" onclick={() => (drawerOpen = false)}>Polishes</a>
           <a href="/sets" onclick={() => (drawerOpen = false)}>Sets</a>
           <a href="/brands" onclick={() => (drawerOpen = false)}>Brands</a>
           <a href="/taxonomy" onclick={() => (drawerOpen = false)}>Tags &amp; Types</a>

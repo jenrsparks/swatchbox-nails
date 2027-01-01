@@ -39,11 +39,11 @@
       <div class="tile-grid">
         {#each selected.polishes as polish}
           <article class="polish-tile">
-            <a class="swatch-box" href={`/inventory/${polish.id}`}>
+            <a class="swatch-box" href={`/polishes/${polish.id}`}>
               {#if polish.coverUrl}<img src={polish.coverUrl} alt={`${polish.name} swatch`} />{:else}<span>No Photo</span>{/if}
             </a>
             <div class="tile-body">
-              <a class="tile-title" href={`/inventory/${polish.id}`}>{polish.name}</a>
+              <a class="tile-title" href={`/polishes/${polish.id}`}>{polish.name}</a>
               <div class="tile-brand">{polish.brand}</div>
             </div>
           </article>

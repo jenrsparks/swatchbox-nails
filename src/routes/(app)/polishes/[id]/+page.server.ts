@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { getInventory } from '$lib/server/catalog';
+import { getPolishes } from '$lib/server/catalog';
 import { requireUser } from '$lib/server/request-auth';
 import { getDb } from '$lib/server/db';
 import { requireAdmin } from '$lib/server/request-auth';
@@ -14,7 +14,7 @@ export const load: PageServerLoad = ({ cookies, params }) => {
   const user = requireUser(cookies);
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) error(404, 'Polish not found');
-  const selected = getInventory(user.id).find((polish) => polish.id === id);
+  const selected = getPolishes(user.id).find((polish) => polish.id === id);
   if (!selected) error(404, 'Polish not found');
   return { selected };
 };
@@ -28,7 +28,7 @@ export const actions: Actions = {
     db.prepare('DELETE FROM polishes WHERE id = ?').run(id);
     await Promise.all(files.map(({ filename }) => unlink(join(photosDir(), filename)).catch(() => undefined)));
     await writeCompletion({ actor: user.username, action: 'polish.delete', code: 'POLISH_DELETED', outcome: 'success' });
-    redirect(303, '/inventory');
+    redirect(303, '/polishes');
   },
   deleteFormerRating: async ({ request, cookies }) => {
     const user = requireUser(cookies);
@@ -38,7 +38,7 @@ export const actions: Actions = {
     const userId = Number(form.get('userId'));
     getDb().prepare('DELETE FROM ratings WHERE polish_id = ? AND user_id = ?').run(polishId, userId);
     await writeCompletion({ actor: user.username, action: 'rating.delete_former', code: 'FORMER_RATING_DELETED', outcome: 'success' });
-    redirect(303, `/inventory/${polishId}`);
+    redirect(303, `/polishes/${polishId}`);
   },
   savePersonalNote: async ({ request, cookies }) => {
     const user = requireUser(cookies);
@@ -49,7 +49,7 @@ export const actions: Actions = {
       ON CONFLICT(polish_id, user_id) DO UPDATE SET note = excluded.note`).run(polishId, user.id, note);
     else getDb().prepare('DELETE FROM personal_notes WHERE polish_id = ? AND user_id = ?').run(polishId, user.id);
     await writeCompletion({ actor: user.username, action: 'personal_note.save', code: 'PERSONAL_NOTE_SAVED', outcome: 'success' });
-    redirect(303, `/inventory/${polishId}`);
+    redirect(303, `/polishes/${polishId}`);
   },
   uploadPhoto: async ({ request, cookies }) => {
     const user = requireUser(cookies);
@@ -73,7 +73,7 @@ export const actions: Actions = {
       return fail(400, { message: 'This image could not be processed. Use a supported image format, or try a JPEG or PNG.' });
     }
     await writeCompletion({ actor: user.username, action: 'photo.upload', code: 'PHOTO_SAVED', outcome: 'success' });
-    redirect(303, `/inventory/${polishId}`);
+    redirect(303, `/polishes/${polishId}`);
   },
   setCover: async ({ request, cookies }) => {
     const user = requireUser(cookies);
@@ -84,7 +84,7 @@ export const actions: Actions = {
     db.prepare('UPDATE photos SET is_cover = 0 WHERE polish_id = ?').run(photo.polish_id);
     db.prepare('UPDATE photos SET is_cover = 1 WHERE id = ?').run(id);
     await writeCompletion({ actor: user.username, action: 'photo.cover', code: 'PHOTO_COVER_SET', outcome: 'success' });
-    redirect(303, `/inventory/${photo.polish_id}`);
+    redirect(303, `/polishes/${photo.polish_id}`);
   },
   removePhoto: async ({ request, cookies }) => {
     const user = requireUser(cookies);
@@ -99,7 +99,7 @@ export const actions: Actions = {
     }
     await unlink(join(photosDir(), photo.filename)).catch(() => undefined);
     await writeCompletion({ actor: user.username, action: 'photo.delete', code: 'PHOTO_DELETED', outcome: 'success' });
-    redirect(303, `/inventory/${photo.polish_id}`);
+    redirect(303, `/polishes/${photo.polish_id}`);
   }
 };
 
