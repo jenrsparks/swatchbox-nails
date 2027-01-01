@@ -95,4 +95,25 @@ describe('bulk inventory CSV import', () => {
     expect(job.error_count).toBe(1);
     expect(getImportJobRows(jobId)[0].message).toContain('nail_care_type is required');
   });
+
+  it('auto-creates product lines under the row brand', async () => {
+    const db = setup();
+    const parsed = parseCsv([
+      'name,brand,type,product_line',
+      'Line Shade,Example,polish,Core Collection'
+    ].join('\n'));
+    const jobId = createImportJob('lines.csv', 'Jen', parsed.rows);
+    startImportJob(jobId);
+
+    const job = await waitForJob(jobId);
+    expect(job.status).toBe('completed');
+    expect(job.success_count).toBe(1);
+    expect(db.prepare("SELECT name FROM product_lines").all()).toEqual([{ name: 'Core Collection' }]);
+    expect(db.prepare(`
+      SELECT pl.name AS lineName
+      FROM polishes p
+      JOIN product_lines pl ON pl.id = p.product_line_id
+      WHERE p.name = 'Line Shade'
+    `).get()).toEqual({ lineName: 'Core Collection' });
+  });
 });

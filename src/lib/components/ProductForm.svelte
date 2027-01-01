@@ -18,9 +18,15 @@
   let formNailCareTypeId = $state(untrack(() => String(selected?.nailCareTypeId ?? '')));
   let formName = $state(untrack(() => selected?.name ?? ''));
   let formBrandId = $state(untrack(() => String(selected?.brandId ?? taxonomy.brands[0]?.id ?? '')));
+  let formProductLineId = $state(untrack(() => String(selected?.productLineId ?? '')));
   const singular = $derived(sections[formType].singular);
   const shortName = $derived(formType === 'polish' ? 'Polish' : 'Product');
   const cats = ['color', 'finish', 'effect'] as const;
+
+  $effect(() => {
+    const line = taxonomy.productLines.find((item) => String(item.id) === formProductLineId);
+    if (line && String(line.brandId) !== formBrandId) formProductLineId = '';
+  });
 </script>
 
 <svelte:head><title>{selected ? `Edit ${selected.name}` : `Add ${singular}`} · SwatchBox</title></svelte:head>
@@ -49,6 +55,17 @@
         <select required name="brandId" bind:value={formBrandId}>
           {#each taxonomy.brands as brand}<option value={String(brand.id)}>{brand.name}</option>{/each}
         </select>
+      </label>
+      <label>Product Line
+        <select name="productLineId" bind:value={formProductLineId}>
+          <option value="">None</option>
+          {#each taxonomy.productLines.filter((line) => String(line.brandId) === formBrandId) as line}
+            <option value={String(line.id)}>{line.name}</option>
+          {/each}
+        </select>
+      </label>
+      <label>New Product Line (optional)
+        <input name="newProductLineName" maxlength="200" placeholder="Create under selected brand" />
       </label>
       <label>{shortName} Name * <input required name="name" bind:value={formName} maxlength="200" /></label>
       <label>Inventory ID <input name="inventoryId" value={selected?.inventoryId ?? ''} maxlength="100" /></label>

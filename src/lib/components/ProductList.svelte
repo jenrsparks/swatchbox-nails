@@ -45,6 +45,7 @@
 
   const filterMenus = $derived([
     menu('brand', 'Brand', data.options.brands, data.filters.brands),
+    menu('productLine', 'Product Line', data.options.productLines, data.filters.productLines),
     ...(data.type === 'nail_care' ? [menu('careType', 'Nail Care Type', data.options.careTypes, data.filters.careTypes)] : []),
     menu('color', 'Color', data.options.colors, data.filters.colors),
     menu('finish', 'Finish', data.options.finishes, data.filters.finishes),

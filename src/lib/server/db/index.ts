@@ -16,6 +16,7 @@ const polishTableSql = (table: string) => `
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     brand_id INTEGER NOT NULL REFERENCES brands(id) ON DELETE RESTRICT,
+    product_line_id INTEGER REFERENCES product_lines(id) ON DELETE RESTRICT,
     type TEXT NOT NULL DEFAULT 'polish' CHECK (type IN ('polish', 'nail_care')),
     nail_care_type_id INTEGER REFERENCES nail_care_types(id) ON DELETE RESTRICT,
     inventory_id TEXT UNIQUE,
@@ -36,8 +37,9 @@ function migrateProductTypes(db: Database.Database) {
       db.exec(`
         INSERT INTO nail_care_types(id, name) SELECT id, name FROM product_types WHERE name <> 'polish';
         ${polishTableSql('polishes_migrated')}
-        INSERT INTO polishes_migrated(id, name, brand_id, type, nail_care_type_id, inventory_id, product_url, notes, collection_id, created_at)
+        INSERT INTO polishes_migrated(id, name, brand_id, product_line_id, type, nail_care_type_id, inventory_id, product_url, notes, collection_id, created_at)
           SELECT p.id, p.name, p.brand_id,
+            NULL,
             CASE WHEN t.name = 'polish' THEN 'polish' ELSE 'nail_care' END,
             CASE WHEN t.name = 'polish' THEN NULL ELSE p.type_id END,
             p.inventory_id, p.product_url, p.notes, p.collection_id, p.created_at
@@ -112,6 +114,13 @@ export function getDb(): Database.Database {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL COLLATE NOCASE UNIQUE,
       website TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS product_lines (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      brand_id INTEGER NOT NULL REFERENCES brands(id) ON DELETE RESTRICT,
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(brand_id, name COLLATE NOCASE)
     );
     CREATE TABLE IF NOT EXISTS nail_care_types (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -203,6 +212,9 @@ export function getDb(): Database.Database {
   }
   if (!polishColumns.some((column) => column.name === 'collection_id')) {
     connection.exec('ALTER TABLE polishes ADD COLUMN collection_id INTEGER REFERENCES collections(id) ON DELETE SET NULL');
+  }
+  if (!polishColumns.some((column) => column.name === 'product_line_id')) {
+    connection.exec('ALTER TABLE polishes ADD COLUMN product_line_id INTEGER REFERENCES product_lines(id) ON DELETE RESTRICT');
   }
   const collectionColumns = connection.prepare('PRAGMA table_info(collections)').all() as { name: string }[];
   if (!collectionColumns.some((column) => column.name === 'image_filename')) {

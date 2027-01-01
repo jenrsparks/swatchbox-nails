@@ -11,6 +11,23 @@ export const load: PageServerLoad = ({ cookies }) => {
 };
 
 export const actions: Actions = {
+  addProductLine: async ({ request, cookies }) => {
+    const user = requireUser(cookies);
+    const form = await request.formData();
+    const brandId = Number(form.get('brandId'));
+    const name = String(form.get('name') ?? '').trim();
+    if (!brandId || !name) return fail(400, { message: 'Brand and product line name are required.' });
+    const db = getDb();
+    if (!db.prepare('SELECT id FROM brands WHERE id = ?').get(brandId)) return fail(400, { message: 'Brand was not found.' });
+    try {
+      const result = db.prepare('INSERT INTO product_lines(brand_id, name) VALUES (?, ?)').run(brandId, name);
+      await writeCompletion({ actor: user.username, action: 'product_line.create', code: 'PRODUCT_LINE_CREATED', outcome: 'success' });
+      redirect(303, `/brands/${brandId}/product-lines/${Number(result.lastInsertRowid)}`);
+    } catch (error) {
+      if (String(error).includes('UNIQUE')) return fail(400, { message: 'A product line with that name already exists for this brand.' });
+      throw error;
+    }
+  },
   addBrand: async ({ request, cookies }) => {
     const user = requireUser(cookies);
     const form = await request.formData();

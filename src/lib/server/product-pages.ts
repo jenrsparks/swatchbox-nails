@@ -18,6 +18,7 @@ export function listLoad(type: ProductType) {
     const filters = {
       search: url.searchParams.get('q') ?? '',
       brands: url.searchParams.getAll('brand'),
+      productLines: url.searchParams.getAll('productLine'),
       careTypes: type === 'nail_care' ? url.searchParams.getAll('careType') : [],
       colors: url.searchParams.getAll('color'),
       finishes: url.searchParams.getAll('finish'),
@@ -84,6 +85,30 @@ function readProduct(form: FormData) {
   if (collectionId !== null && !db.prepare('SELECT id FROM collections WHERE id = ?').get(collectionId)) {
     return { message: 'Selected collection was not found.' };
   }
+  let productLineId = Number(form.get('productLineId')) || null;
+  const newProductLineName = String(form.get('newProductLineName') ?? '').trim();
+  if (newProductLineName) {
+    const existing = db.prepare('SELECT id FROM product_lines WHERE brand_id = ? AND name = ? COLLATE NOCASE')
+      .get(brandId, newProductLineName) as { id: number } | undefined;
+    if (existing) productLineId = existing.id;
+    else {
+      try {
+        const created = db.prepare('INSERT INTO product_lines(brand_id, name) VALUES (?, ?)')
+          .run(brandId, newProductLineName);
+        productLineId = Number(created.lastInsertRowid);
+      } catch (error) {
+        if (String(error).includes('UNIQUE')) return { message: 'A product line with that name already exists for this brand.' };
+        throw error;
+      }
+    }
+  }
+  if (productLineId !== null) {
+    const line = db.prepare('SELECT brand_id FROM product_lines WHERE id = ?').get(productLineId) as
+      | { brand_id: number }
+      | undefined;
+    if (!line) return { message: 'Selected product line was not found.' };
+    if (line.brand_id !== brandId) return { message: 'Selected product line does not belong to the chosen brand.' };
+  }
   return {
     product: {
       name,
@@ -93,7 +118,8 @@ function readProduct(form: FormData) {
       inventoryId: String(form.get('inventoryId') ?? '').trim() || null,
       productUrl,
       notes: String(form.get('notes') ?? '').trim(),
-      collectionId
+      collectionId,
+      productLineId
     }
   };
 }
@@ -106,8 +132,8 @@ export const newActions = {
     if (!product) return fail(400, { message });
     const db = getDb();
     const duplicate = db.prepare('SELECT id FROM polishes WHERE brand_id = ? AND name = ? COLLATE NOCASE').get(product.brandId, product.name);
-    const result = db.prepare(`INSERT INTO polishes(name, brand_id, type, nail_care_type_id, inventory_id, product_url, notes, collection_id)
-      VALUES (@name, @brandId, @type, @nailCareTypeId, @inventoryId, @productUrl, @notes, @collectionId)`).run(product);
+    const result = db.prepare(`INSERT INTO polishes(name, brand_id, product_line_id, type, nail_care_type_id, inventory_id, product_url, notes, collection_id)
+      VALUES (@name, @brandId, @productLineId, @type, @nailCareTypeId, @inventoryId, @productUrl, @notes, @collectionId)`).run(product);
     const id = Number(result.lastInsertRowid);
     setTags(id, form);
     await writeCompletion({ actor: user.username, action: 'polish.create', code: duplicate ? 'WARN_DUPLICATE_MATCH' : 'POLISH_SAVED', outcome: duplicate ? 'warning' : 'success' });
@@ -122,7 +148,7 @@ export const editActions = {
     const id = Number(form.get('id'));
     const { product, message } = readProduct(form);
     if (!product) return fail(400, { message });
-    const result = getDb().prepare(`UPDATE polishes SET name = @name, brand_id = @brandId, type = @type,
+    const result = getDb().prepare(`UPDATE polishes SET name = @name, brand_id = @brandId, product_line_id = @productLineId, type = @type,
       nail_care_type_id = @nailCareTypeId, inventory_id = @inventoryId, product_url = @productUrl, notes = @notes,
       collection_id = @collectionId WHERE id = @id`).run({ ...product, id });
     if (!result.changes) return fail(404, { message: 'Product not found.' });

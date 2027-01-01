@@ -107,6 +107,9 @@
         {#if selected.collectionId && selected.collectionName}
           <p class="tile-brand">Collection: <a href={`/collections/${selected.collectionId}`}>{selected.collectionName}</a></p>
         {/if}
+        {#if selected.productLineId && selected.productLineName}
+          <p class="tile-brand">Product Line: <a href={`/brands/${selected.brandId}/product-lines/${selected.productLineId}`}>{selected.productLineName}</a></p>
+        {/if}
       </div>
     </div>
     <div class="grid auto-cols-fr grid-flow-col gap-4 min-w-0 mb-6">
