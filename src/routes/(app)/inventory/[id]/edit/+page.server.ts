@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { getInventory, getTaxonomy } from '$lib/server/catalog';
+import { getInventory, getSetOptions, getTaxonomy } from '$lib/server/catalog';
 import { requireUser } from '$lib/server/request-auth';
 import { getDb } from '$lib/server/db';
 import { writeCompletion } from '$lib/server/logging';
@@ -11,7 +11,7 @@ export const load: PageServerLoad = ({ cookies, params }) => {
   if (!Number.isInteger(id) || id <= 0) error(404, 'Polish not found');
   const selected = getInventory(user.id).find((polish) => polish.id === id);
   if (!selected) error(404, 'Polish not found');
-  return { selected, taxonomy: getTaxonomy() };
+  return { selected, taxonomy: getTaxonomy(), sets: getSetOptions() };
 };
 
 export const actions: Actions = {
@@ -24,8 +24,12 @@ export const actions: Actions = {
     const typeId = Number(form.get('typeId'));
     if (!name || !brandId || !typeId) return fail(400, { message: 'Name, brand, and product type are required.' });
     const db = getDb();
-    const result = db.prepare('UPDATE polishes SET name = ?, brand_id = ?, type_id = ?, collection_id = ?, notes = ? WHERE id = ?')
-      .run(name, brandId, typeId, String(form.get('collectionId') ?? '').trim() || null, String(form.get('notes') ?? '').trim(), id);
+    const setId = Number(form.get('setId')) || null;
+    if (setId !== null && !db.prepare('SELECT id FROM sets WHERE id = ?').get(setId)) {
+      return fail(400, { message: 'Selected set was not found.' });
+    }
+    const result = db.prepare('UPDATE polishes SET name = ?, brand_id = ?, type_id = ?, collection_id = ?, notes = ?, set_id = ? WHERE id = ?')
+      .run(name, brandId, typeId, String(form.get('collectionId') ?? '').trim() || null, String(form.get('notes') ?? '').trim(), setId, id);
     if (!result.changes) return fail(404, { message: 'Polish not found.' });
     db.prepare('DELETE FROM polish_tags WHERE polish_id = ?').run(id);
     for (const category of ['color', 'finish', 'effect']) {

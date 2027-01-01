@@ -64,4 +64,25 @@ describe('persistent catalog and identity data', () => {
     expect((db.prepare('SELECT token_hash FROM sessions').get() as { token_hash: string }).token_hash).not.toBe(session.token);
     expect(verifyPassword('a-secure-test-password', (db.prepare('SELECT password_hash FROM users WHERE id = ?').get(users[0].id) as { password_hash: string }).password_hash)).toBe(true);
   });
+
+  it('supports one Set per polish and preserves polishes when a Set is deleted', () => {
+    const { db, polishId } = setup();
+    const setId = Number(db.prepare(
+      'INSERT INTO sets(name, description, link) VALUES (?, ?, ?)'
+    ).run('Summer 2026', 'Bright collection', 'https://example.com/summer').lastInsertRowid);
+    db.prepare('UPDATE polishes SET set_id = ? WHERE id = ?').run(setId, polishId);
+    expect((db.prepare('SELECT set_id FROM polishes WHERE id = ?').get(polishId) as { set_id: number }).set_id).toBe(setId);
+
+    db.prepare('DELETE FROM sets WHERE id = ?').run(setId);
+    expect(db.prepare('SELECT id FROM polishes WHERE id = ?').get(polishId)).toBeTruthy();
+    expect((db.prepare('SELECT set_id FROM polishes WHERE id = ?').get(polishId) as { set_id: number | null }).set_id).toBeNull();
+  });
+
+  it('stores an optional Set picture filename', () => {
+    const { db } = setup();
+    const setId = Number(db.prepare(
+      'INSERT INTO sets(name, image_filename) VALUES (?, ?)'
+    ).run('Spring', 'spring.webp').lastInsertRowid);
+    expect((db.prepare('SELECT image_filename FROM sets WHERE id = ?').get(setId) as { image_filename: string }).image_filename).toBe('spring.webp');
+  });
 });

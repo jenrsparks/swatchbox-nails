@@ -74,6 +74,7 @@
 
     <nav class="sidebar-nav" aria-label="Main Navigation">
       <a href="/inventory">Inventory</a>
+      <a href="/sets">Sets</a>
       <a href="/brands">Brands</a>
       <a href="/taxonomy">Tags &amp; Types</a>
       {#if data.user.role === 'admin'}
@@ -131,6 +132,7 @@
         </div>
         <div class="sidebar-nav">
           <a href="/inventory" onclick={() => (drawerOpen = false)}>Inventory</a>
+          <a href="/sets" onclick={() => (drawerOpen = false)}>Sets</a>
           <a href="/brands" onclick={() => (drawerOpen = false)}>Brands</a>
           <a href="/taxonomy" onclick={() => (drawerOpen = false)}>Tags &amp; Types</a>
 

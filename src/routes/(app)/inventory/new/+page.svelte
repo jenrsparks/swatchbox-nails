@@ -1,5 +1,6 @@
 <script lang="ts">
   import TagPicker from '$lib/components/TagPicker.svelte';
+  import SetTypeahead from '$lib/components/SetTypeahead.svelte';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
@@ -28,6 +29,9 @@
       <label>Polish Name * <input required name="name" bind:value={formName} maxlength="200" /></label>
       <label>Collection ID <input name="collectionId" maxlength="100" /></label>
     </div>
+    <label>Set
+      <SetTypeahead options={data.sets} selectedId={null} />
+    </label>
     {#each cats as category}
       <fieldset>
         <legend>{category[0].toUpperCase() + category.slice(1)} tags</legend>

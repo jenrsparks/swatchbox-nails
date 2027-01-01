@@ -88,6 +88,9 @@
         <div class="tile-body">
           <a class="tile-title" title={polish.name} href={`/inventory/${polish.id}`}>{polish.name}</a>
           <div class="tile-brand">{polish.brand}</div>
+          {#if polish.setId && polish.setName}
+            <div class="tile-brand"><a href={`/sets/${polish.setId}`}>{polish.setName}</a></div>
+          {/if}
           <div class="tile-meta">
             <span class="preset-tonal badge">{polish.type}</span>
             {#if polish.collectionId}<span class="preset-tonal badge mono">#{polish.collectionId}</span>{/if}

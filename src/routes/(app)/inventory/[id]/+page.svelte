@@ -100,6 +100,9 @@
           </span>
         </div>
         <p class="tile-brand">{selected.brand}</p>
+        {#if selected.setId && selected.setName}
+          <p class="tile-brand">Set: <a href={`/sets/${selected.setId}`}>{selected.setName}</a></p>
+        {/if}
       </div>
     </div>
     <div class="grid auto-cols-fr grid-flow-col gap-4 min-w-0 mb-6">

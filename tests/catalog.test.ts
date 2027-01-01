@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { closeDb, getDb } from '../src/lib/server/db';
-import { getInventory } from '../src/lib/server/catalog';
+import { getInventory, getSets } from '../src/lib/server/catalog';
 
 let dataDir = '';
 
@@ -45,5 +45,28 @@ describe('shared inventory search and filters', () => {
     expect(getInventory(1, { search: 'SET-02' }).map((row) => row.name)).toEqual(['Blue Thermal']);
     expect(getInventory(1, { search: String(blueThermal) }).map((row) => row.name)).toEqual(['Blue Thermal']);
     expect(getInventory(1, { search: `#${blueThermal}` }).map((row) => row.name)).toEqual(['Blue Thermal']);
+  });
+
+  it('searches Sets and exposes their associated polishes', () => {
+    dataDir = mkdtempSync(join(tmpdir(), 'swatchbox-sets-'));
+    process.env.DATA_DIR = dataDir;
+    const db = getDb();
+    db.prepare('INSERT INTO users(username, password_hash, role) VALUES (?, ?, ?)')
+      .run('Jen', 'unused-test-hash', 'admin');
+    db.prepare('INSERT INTO brands(name) VALUES (?)').run('Example');
+    const brandId = Number((db.prepare('SELECT id FROM brands').get() as { id: number }).id);
+    const typeId = Number((db.prepare("SELECT id FROM product_types WHERE name = 'polish'").get() as { id: number }).id);
+    const setId = Number(db.prepare(
+      'INSERT INTO sets(name, description, link) VALUES (?, ?, ?)'
+    ).run('Coastal', 'Blue and teal shades', 'https://example.com/coastal').lastInsertRowid);
+    db.prepare('UPDATE sets SET image_filename = ? WHERE id = ?').run('coastal.webp', setId);
+    const polishId = Number(db.prepare(
+      'INSERT INTO polishes(name, brand_id, type_id, set_id) VALUES (?, ?, ?, ?)'
+    ).run('Ocean', brandId, typeId, setId).lastInsertRowid);
+
+    expect(getSets({ search: 'coastal' }).map((set) => set.name)).toEqual(['Coastal']);
+    expect(getSets({ search: 'Ocean' })).toHaveLength(1);
+    expect(getSets({ search: 'Blue and teal' })[0].polishes.map((polish) => polish.id)).toContain(polishId);
+    expect(getSets()[0].imageUrl).toBe(`/set-images/${setId}`);
   });
 });

@@ -64,6 +64,15 @@ export function getDb(): Database.Database {
       notes TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS sets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      link TEXT NOT NULL DEFAULT '',
+      image_filename TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS sets_name ON sets(name COLLATE NOCASE);
     CREATE INDEX IF NOT EXISTS polishes_name ON polishes(name COLLATE NOCASE);
     CREATE TABLE IF NOT EXISTS polish_tags (
       polish_id INTEGER NOT NULL REFERENCES polishes(id) ON DELETE CASCADE,
@@ -103,6 +112,15 @@ export function getDb(): Database.Database {
       message TEXT NOT NULL DEFAULT ''
     );
   `);
+
+  const polishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
+  if (!polishColumns.some((column) => column.name === 'set_id')) {
+    connection.exec('ALTER TABLE polishes ADD COLUMN set_id INTEGER REFERENCES sets(id) ON DELETE SET NULL');
+  }
+  const setColumns = connection.prepare('PRAGMA table_info(sets)').all() as { name: string }[];
+  if (!setColumns.some((column) => column.name === 'image_filename')) {
+    connection.exec("ALTER TABLE sets ADD COLUMN image_filename TEXT NOT NULL DEFAULT ''");
+  }
 
   const insertType = connection.prepare('INSERT OR IGNORE INTO product_types(name) VALUES (?)');
   const insertTag = connection.prepare('INSERT OR IGNORE INTO tags(category, name) VALUES (?, ?)');
