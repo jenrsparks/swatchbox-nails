@@ -1,6 +1,8 @@
 import { getDb } from '$lib/server/db';
 import { writeCompletion } from '$lib/server/logging';
 import { withMutationBarrier } from '$lib/server/mutation-barrier';
+import { mapLegacyDesignations } from '$lib/server/db/designations';
+import { readDesignationValues, saveDesignationValues, type DesignationInput } from '$lib/server/designations';
 
 type ImportStatus = 'pending' | 'running' | 'completed' | 'failed';
 type RowStatus = 'pending' | 'success' | 'warning' | 'error';
@@ -34,8 +36,8 @@ const activeJobs = new Set<number>();
 export function createImportJob(filename: string, actor: string, rows: Record<string, string>[]) {
   const db = getDb();
   const insertJob = db.prepare(`
-    INSERT INTO import_jobs(filename, actor, status, total, started_at)
-    VALUES (?, ?, 'pending', ?, CURRENT_TIMESTAMP)
+    INSERT INTO import_jobs(filename, actor, status, total, started_at, format_version)
+    VALUES (?, ?, 'pending', ?, CURRENT_TIMESTAMP, 2)
   `);
   const insertRow = db.prepare(`
     INSERT INTO import_job_rows(job_id, row_number, payload_json, status)
@@ -92,6 +94,8 @@ function processRow(jobId: number, row: ImportJobRow): 'success' | 'warning' | '
     const collectionName = payload.collection?.trim() ?? '';
     const productLineName = payload.product_line?.trim() ?? '';
     const notes = payload.notes?.trim() ?? '';
+    const format = (db.prepare('SELECT format_version FROM import_jobs WHERE id = ?').get(jobId) as { format_version: number }).format_version;
+    if (format !== 1 && format !== 2) throw new Error(`Unsupported import format version: ${format}.`);
 
     if (!name) throw new Error('name is required.');
     if (!brandName) throw new Error('brand is required.');
@@ -113,13 +117,23 @@ function processRow(jobId: number, row: ImportJobRow): 'success' | 'warning' | '
     }
 
     const tagIds: number[] = [];
-    for (const category of ['color', 'finish', 'effect'] as const) {
+    for (const category of ['color'] as const) {
       for (const tagName of splitTags(payload[category] ?? '')) {
         const tag = db.prepare('SELECT id FROM tags WHERE category = ? AND name = ? COLLATE NOCASE')
           .get(category, tagName) as { id: number } | undefined;
         if (!tag) throw new Error(`Unknown ${category} tag: ${tagName}.`);
         tagIds.push(tag.id);
       }
+    }
+    let designations: DesignationInput | undefined;
+    if (format === 2) {
+      if (type === 'nail_care' && ['magnetic', 'inclusion_types', 'opacity', 'effects'].some((key) => payload[key]?.trim())) {
+        throw new Error('Polish designation fields must be blank for nail care products.');
+      }
+      const opacity = splitTags(payload.opacity ?? '');
+      if (opacity.length > 1) throw new Error('opacity must contain at most one choice.');
+      designations = readDesignationValues(db, (payload.magnetic ?? '').trim().toLowerCase(), opacity[0] ?? '',
+        splitTags(payload.inclusion_types ?? ''), splitTags(payload.effects ?? ''));
     }
 
     const duplicate = db.prepare(`
@@ -193,6 +207,16 @@ function processRow(jobId: number, row: ImportJobRow): 'success' | 'warning' | '
       const polishId = Number(inserted.lastInsertRowid);
       const attachTag = db.prepare('INSERT OR IGNORE INTO polish_tags(polish_id, tag_id) VALUES (?, ?)');
       for (const tagId of tagIds) attachTag.run(polishId, tagId);
+      if (format === 1) {
+        const snapshot = db.prepare('INSERT OR IGNORE INTO legacy_designations(polish_id, category, name) VALUES (?, ?, ?)');
+        for (const category of ['finish', 'effect'] as const) {
+          for (const name of splitTags(payload[category] ?? '')) snapshot.run(polishId, category, name);
+        }
+        db.prepare('INSERT INTO polish_designation_state(polish_id, legacy_pending) VALUES (?, ?)').run(polishId, Number(type === 'nail_care'));
+        if (type === 'polish') mapLegacyDesignations(db, polishId);
+      } else if (type === 'polish' && designations) {
+        saveDesignationValues(db, polishId, designations);
+      }
 
       db.prepare(`
         UPDATE import_job_rows SET status = 'success', message = ''

@@ -80,19 +80,30 @@ describe('shared polish search and filters', () => {
       Number((db.prepare('SELECT id FROM tags WHERE category = ? AND name = ?').get(category, name) as { id: number }).id);
     const red = tagId('color', 'red');
     const blue = tagId('color', 'blue');
-    const glitter = tagId('effect', 'glitter');
-    const thermal = tagId('effect', 'thermal');
+    const choiceId = (name: string) =>
+      Number((db.prepare('SELECT id FROM designation_choices WHERE name = ?').get(name) as { id: number }).id);
+    const glitter = choiceId('glitter');
+    const thermal = choiceId('thermal');
 
     const addPolish = db.prepare('INSERT INTO polishes(name, brand_id, inventory_id) VALUES (?, ?, ?)');
     const berry = Number(addPolish.run('Berry', brandA, 'set-01').lastInsertRowid);
     const blueThermal = Number(addPolish.run('Blue Thermal', brandB, 'set-02').lastInsertRowid);
     const redThermal = Number(addPolish.run('Red Thermal', brandB, 'set-03').lastInsertRowid);
     const link = db.prepare('INSERT INTO polish_tags(polish_id, tag_id) VALUES (?, ?)');
-    link.run(berry, red); link.run(berry, glitter);
-    link.run(blueThermal, blue); link.run(blueThermal, thermal);
-    link.run(redThermal, red); link.run(redThermal, thermal);
+    link.run(berry, red);
+    link.run(blueThermal, blue);
+    link.run(redThermal, red);
+    const designation = db.prepare('INSERT INTO polish_designations(polish_id, choice_id) VALUES (?, ?)');
+    designation.run(berry, glitter);
+    designation.run(blueThermal, thermal);
+    designation.run(redThermal, thermal);
 
-    expect(getPolishes(1, { colors: ['red', 'blue'], effects: ['glitter'] }).map((row) => row.name)).toEqual(['Berry']);
+    expect(getPolishes(1, { colors: ['red', 'blue'], inclusions: ['glitter'] }).map((row) => row.name)).toEqual(['Berry']);
+    expect(getPolishes(1, { effects: ['thermal'], noInclusions: true }).map((row) => row.name)).toEqual(['Blue Thermal', 'Red Thermal']);
+    expect(getPolishes(1, { inclusions: ['glitter'], noInclusions: true }).map((row) => row.name))
+      .toEqual(['Berry', 'Blue Thermal', 'Red Thermal']);
+    expect(getPolishes(1, { magnetic: ['true'] })).toEqual([]);
+    expect(getPolishes(1, { noOpacity: true })).toHaveLength(3);
     expect(getPolishes(1, { search: 'SET-02' }).map((row) => row.name)).toEqual(['Blue Thermal']);
     expect(getPolishes(1).find((row) => row.name === 'Blue Thermal')?.inventoryId).toBe('set-02');
     expect(getPolishes(1, { search: String(blueThermal) }).map((row) => row.name)).toEqual(['Blue Thermal']);

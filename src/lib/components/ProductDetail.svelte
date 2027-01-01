@@ -11,7 +11,6 @@
   let carouselPage = $state(0);
   let carouselInitialized = $state(false);
   let personalNoteEditing = $state(false);
-  const cats = ["color", "finish", "effect"] as const;
   const selected = $derived(data.selected);
   let personalNoteDraft = $state("");
 
@@ -82,6 +81,7 @@
       <div>
         <div class="tile-meta">
           {#if selected.nailCareType}<span class="preset-tonal badge">{selected.nailCareType}</span>{/if}
+          {#if selected.type === 'polish' && selected.designations.needsReview}<span class="preset-tonal badge">Needs review</span>{/if}
           {#if selected.inventoryId}<span class="preset-tonal badge mono">
               #{selected.inventoryId}
             </span>{/if}
@@ -112,20 +112,24 @@
         {/if}
       </div>
     </div>
-    <div class="grid auto-cols-fr grid-flow-col gap-4 min-w-0 mb-6">
-      {#each cats as category}
-        <div class="min-w-0 space-y-1">
-          <strong class="block">{category[0].toUpperCase() + category.slice(1)}:</strong>
-          <div class="flex flex-wrap gap-1">
-            {#each selected.tags[category] as tag}
-              <span class="badge preset-tonal whitespace-nowrap">{tag}</span>
-            {:else}
-              <span>—</span>
-            {/each}
-          </div>
-        </div>
-      {/each}
+    <div class="min-w-0 space-y-1 mb-6">
+      <strong class="block">Color:</strong>
+      <div class="flex flex-wrap gap-1">
+        {#each selected.tags.color as tag}
+          <span class="badge preset-tonal whitespace-nowrap">{tag}</span>
+        {:else}
+          <span>—</span>
+        {/each}
+      </div>
     </div>
+    {#if selected.type === 'polish'}
+      <div class="mb-6">
+        <p><strong>Magnetic:</strong> {selected.designations.magnetic ? 'Yes' : 'No'}</p>
+        <p><strong>Inclusion types:</strong> {selected.designations.inclusion.join(', ') || '—'}</p>
+        <p><strong>Opacity:</strong> {selected.designations.opacity ?? '—'}</p>
+        <p><strong>Effects:</strong> {selected.designations.effect.join(', ') || '—'}</p>
+      </div>
+    {/if}
     <div class="mb-6">
       <h2>Shared Notes</h2>
       <p>{selected.notes || "No shared notes."}</p>

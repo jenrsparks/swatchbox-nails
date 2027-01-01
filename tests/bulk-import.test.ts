@@ -8,7 +8,8 @@ import {
   createImportJob,
   getImportJob,
   getImportJobRows,
-  startImportJob
+  startImportJob,
+  resumePendingImports
 } from '../src/lib/server/bulk-import/importer';
 
 let dataDir = '';
@@ -53,6 +54,53 @@ describe('bulk inventory CSV import', () => {
       }
     ]);
     expect(() => parseCsv('name,brand\nBerry,Example')).toThrow('Missing required CSV header: type.');
+    expect(() => parseCsv('name,brand,type,effect\nBerry,Example,polish,glitter')).toThrow('Unknown CSV header: effect.');
+  });
+
+  it('validates new fields and resumes legacy jobs without losing their classifications', async () => {
+    const db = setup();
+    const rows = parseCsv([
+      'name,brand,type,nail_care_type,magnetic,inclusion_types,opacity,effects',
+      'New,Example,polish,,true,glitter,translucent,thermal',
+      'Bad,Example,polish,,maybe,,,',
+      'Care,Example,nail_care,top coat,false,,,'
+    ].join('\n')).rows;
+    const jobId = createImportJob('new.csv', 'Jen', rows);
+    startImportJob(jobId);
+    const job = await waitForJob(jobId);
+    expect(job.success_count).toBe(1);
+    expect(job.error_count).toBe(2);
+    expect(getImportJobRows(jobId)[1].message).toContain('Magnetic must be true or false');
+    expect(getImportJobRows(jobId)[2].message).toContain('must be blank');
+    expect(db.prepare(`SELECT s.magnetic, c.name AS opacity, s.needs_review FROM polish_designation_state s
+      JOIN polishes p ON p.id = s.polish_id JOIN designation_choices c ON c.id = s.opacity_id WHERE p.name = 'New'`).get())
+      .toEqual({ magnetic: 1, opacity: 'translucent', needs_review: 0 });
+
+    const legacy = createImportJob('legacy.csv', 'Jen', [{ name: 'Old', brand: 'Example', type: 'polish', finish: 'jelly', effect: 'magnetic|shimmer' }]);
+    db.prepare('UPDATE import_jobs SET format_version = 1 WHERE id = ?').run(legacy);
+    startImportJob(legacy);
+    expect((await waitForJob(legacy)).success_count).toBe(1);
+    expect(db.prepare(`SELECT s.magnetic, c.name AS opacity, s.needs_review FROM polish_designation_state s
+      JOIN polishes p ON p.id = s.polish_id JOIN designation_choices c ON c.id = s.opacity_id WHERE p.name = 'Old'`).get())
+      .toEqual({ magnetic: 1, opacity: 'translucent', needs_review: 1 });
+    expect(db.prepare(`SELECT name FROM legacy_designations WHERE polish_id = (SELECT id FROM polishes WHERE name = 'Old') ORDER BY name`).all())
+      .toEqual([{ name: 'jelly' }, { name: 'magnetic' }, { name: 'shimmer' }]);
+  });
+
+  it('resumes pending legacy rows without relying on optional headers', async () => {
+    const db = setup();
+    const jobId = createImportJob('legacy.csv', 'Jen', [
+      { name: 'Already done', brand: 'Example', type: 'polish' },
+      { name: 'Pending', brand: 'Example', type: 'polish' }
+    ]);
+    db.prepare("UPDATE import_jobs SET format_version = 1, status = 'running', current = 1, success_count = 1 WHERE id = ?").run(jobId);
+    db.prepare("UPDATE import_job_rows SET status = 'success' WHERE job_id = ? AND row_number = 2").run(jobId);
+    closeDb();
+    resumePendingImports();
+    const job = await waitForJob(jobId);
+    expect(job.success_count).toBe(2);
+    expect(getDb().prepare('SELECT name FROM polishes').all()).toEqual([{ name: 'Pending' }]);
+    expect(getDb().prepare('SELECT needs_review FROM polish_designation_state').get()).toEqual({ needs_review: 1 });
   });
 
   it('creates collections and records success, warnings, and errors independently', async () => {

@@ -4,7 +4,7 @@
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();
-  const cats = ['color', 'finish', 'effect'] as const;
+  const cats = ['color'] as const;
 </script>
 
 <svelte:head><title>Tags &amp; Types · SwatchBox</title></svelte:head>
@@ -30,6 +30,33 @@
     </table>
   </div>
 </section>
+  <div class="taxonomy-grid">
+    {#each [{ category: 'inclusion', label: 'Inclusion types' }, { category: 'opacity', label: 'Opacity' }, { category: 'effect', label: 'Effects' }] as group}
+      <section class="panel">
+        <h2>{group.label}</h2>
+        {#if data.canManageDesignations}
+          <form method="POST" action="?/addDesignation" class="inline-form">
+            <input type="hidden" name="category" value={group.category} />
+            <input name="name" placeholder="New choice" required />
+            <button class="button primary" type="submit">Add</button>
+          </form>
+        {/if}
+        {#each data.taxonomy.designations.filter((item) => item.category === group.category) as choice}
+          {#if data.canManageDesignations}
+            <form method="POST" action="?/renameDesignation" class="inline-form">
+              <input type="hidden" name="id" value={choice.id} />
+              <input name="name" value={choice.name} required />
+              <button type="submit">Rename</button>
+            </form>
+            <ConfirmAction action="?/deleteDesignation" fields={{ id: choice.id }} label="Delete" title={`Delete ${choice.name}?`}
+              description="Choices in use cannot be deleted." confirmLabel="Delete" />
+          {:else}
+            <span class="badge preset-tonal">{choice.name}</span>
+          {/if}
+        {/each}
+      </section>
+    {/each}
+  </div>
 <div class="taxonomy-grid">
   {#each cats as category}
     <section class="panel">

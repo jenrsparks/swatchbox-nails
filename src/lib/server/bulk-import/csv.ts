@@ -10,8 +10,10 @@ export const CSV_HEADERS = [
   'collection',
   'product_line',
   'color',
-  'finish',
-  'effect',
+  'magnetic',
+  'inclusion_types',
+  'opacity',
+  'effects',
   'notes'
 ] as const;
 

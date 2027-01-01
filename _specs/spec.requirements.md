@@ -117,18 +117,20 @@ Unless explicitly marked **Later**, each requirement is in scope for v1.
 ### Types, tags, and ratings
 
 - **REQ-018:** The product type is fixed: Polish or Nail Care. Nail care types MUST initially include top coat, base coat, strengthener, and ridge filler. Either user MUST be able to add and rename nail care types; a nail care type in use cannot be deleted until its products are reassigned.
-- **REQ-019:** Either user MUST be able to create, rename, and delete reusable color, finish, and effect tags. A polish may have multiple tags in each category, or none. Deleting a tag removes it from associated polishes.
-- **REQ-020:** Nail care type names MUST be unique regardless of capitalization. Tag names MUST be unique regardless of capitalization within their category; the same name may exist in different categories.
+- **REQ-019:** Either user MUST be able to manage reusable color tags. Polishes have a magnetic boolean, multiple inclusion types, optional single opacity, and multiple effects. Administrators in admin mode manage the designation choices; either user may assign them. Choices in use cannot be deleted.
+- **REQ-020:** Nail care type names and designation choice names MUST be unique regardless of capitalization. Designation names are unique across categories and `magnetic` is reserved.
 - **REQ-021:** The initial tags MUST include:
   - Colors: black, white, gray, red, orange, yellow, green, blue, purple, pink, brown, nude, and clear.
-  - Finishes: glossy, matte, and satin.
-  - Effects: glitter, shimmer, holographic, iridescent, glow-in-the-dark, thermal, and magnetic.
+  - Inclusion types: flaky, glitter, shimmer.
+  - Opacity: opaque, semi-opaque, translucent, transparent.
+  - Effects: thermal, solar, glow in the dark.
+  - Existing finish/effect names are preserved for review. Existing polishes are flagged for review; obvious matches are prepopulated and conflicting opacities left unspecified. Users explicitly mark a polish reviewed or reopen it.
 - **REQ-022:** Each active user MUST be able to set, change, or clear their own optional rating for a polish, from one half star to 5 stars in half-star increments. Both users MUST be able to see the attributed ratings.
 
 ### Inventory discovery
 
 - **REQ-023:** The inventory MUST support case-insensitive partial-text search across polish names, brand names, and shared notes, as well as an inventory ID lookup.
-- **REQ-024:** The inventory MUST support combinable filters for brand, colors, finishes, and effects, plus nail care type in the Nail Care Products view. Filter options MUST reflect only the products in the current view. Multiple selections within one category match any selected value; different categories must all match.
+- **REQ-024:** The inventory MUST support combinable filters for brand and colors, polish designation and review filters in the Polish view, and nail care type in the Nail Care Products view. Designation filters include empty values. Options reflect products in the current view. Multiple selections within one category match any selected value; different categories must all match.
 - **REQ-025:** The inventory overview MUST show each polish's cover image when available, name, brand, nail care type (Nail Care Products view only), and attributed ratings.
 - **REQ-026:** Users MUST be able to sort the inventory by name, brand, date added, or either active person's rating.
 - **REQ-072:** Inventory search MUST also match the signed-in user's own personal notes, using case-insensitive partial text. Another user's personal notes MUST NOT affect search results or result counts and MUST NOT be included in responses.
@@ -198,7 +200,7 @@ Unless explicitly marked **Later**, each requirement is in scope for v1.
 - **Brand:** A uniquely named brand with an optional website and associated polishes.
 - **Polish:** A shared product entry with a sequential ID, an inventory ID, name, brand, type (Polish or Nail Care), a nail care type for Nail Care only, optional shared notes, tags, photos, and personal ratings. Nail care products share this entity.
 - **Personal note:** An optional note belonging to one user and one polish, private from other users through the app.
-- **Nail care type and tag:** Reusable user-managed classifications; tags are grouped as color, finish, or effect.
+- **Nail care type and tag:** Reusable user-managed classifications; color tags are separate from administrator-managed polish designations.
 - **Rating:** One person's optional rating of a polish, attributed to that person.
 - **Photo:** A compressed, stored image associated with a polish or, later, a manicure; a polish may designate one as its cover.
 - **Manicure (later):** A person's dated record with one or more polish associations, optional notes, rating, and photos.

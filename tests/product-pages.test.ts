@@ -35,6 +35,41 @@ function request(fields: Record<string, string>) {
 }
 
 describe('polish and nail care pages', () => {
+  it('preserves designations across type changes and explicitly tracks review', async () => {
+    const { db, cookies, topCoat } = setup();
+    await expect(newActions.saveProduct({ cookies, request: request({ type: 'polish', magnetic: 'true', inclusion: 'shimmer', opacity: 'opaque', effects: 'thermal' }) }))
+      .rejects.toMatchObject({ location: '/polishes/1' });
+    const state = () => db.prepare('SELECT magnetic, opacity_id, needs_review FROM polish_designation_state WHERE polish_id = 1').get() as { magnetic: number; opacity_id: number | null; needs_review: number };
+    expect(state()).toMatchObject({ magnetic: 1, needs_review: 0 });
+    const original = state();
+    await expect(editActions.saveProduct({ cookies, request: request({ id: '1', type: 'nail_care', nailCareTypeId: String(topCoat) }) }))
+      .rejects.toMatchObject({ location: '/nail-care/1' });
+    expect(state()).toEqual(original);
+    await expect(editActions.saveProduct({ cookies, request: request({ id: '1', type: 'polish', magnetic: 'true', inclusion: 'shimmer', opacity: 'opaque', effects: 'thermal', reviewAction: 'reopen' }) }))
+      .rejects.toMatchObject({ location: '/polishes/1' });
+    expect(state().needs_review).toBe(1);
+    await expect(editActions.saveProduct({ cookies, request: request({ id: '1', type: 'polish', reviewAction: 'reviewed' }) }))
+      .rejects.toMatchObject({ location: '/polishes/1' });
+    expect(state()).toMatchObject({ magnetic: 0, opacity_id: null, needs_review: 0 });
+  });
+
+  it('maps a legacy nail-care product only on its first conversion', async () => {
+    const { db, cookies, topCoat } = setup();
+    const id = Number(db.prepare("INSERT INTO polishes(name, brand_id, type, nail_care_type_id) VALUES ('Care', 1, 'nail_care', ?)").run(topCoat).lastInsertRowid);
+    db.prepare('INSERT INTO polish_designation_state(polish_id, legacy_pending) VALUES (?, 1)').run(id);
+    db.prepare("INSERT INTO legacy_designations(polish_id, category, name) VALUES (?, 'finish', 'jelly'), (?, 'effect', 'magnetic')").run(id, id);
+    await expect(editActions.saveProduct({ cookies, request: request({ id: String(id), type: 'polish' }) }))
+      .rejects.toMatchObject({ location: `/polishes/${id}` });
+    const state = () => db.prepare(`SELECT s.magnetic, s.needs_review, s.legacy_pending, c.name AS opacity FROM polish_designation_state s
+      LEFT JOIN designation_choices c ON c.id = s.opacity_id WHERE s.polish_id = ?`).get(id);
+    expect(state()).toEqual({ magnetic: 1, needs_review: 1, legacy_pending: 0, opacity: 'translucent' });
+    await expect(editActions.saveProduct({ cookies, request: request({ id: String(id), type: 'nail_care', nailCareTypeId: String(topCoat) }) }))
+      .rejects.toMatchObject({ location: `/nail-care/${id}` });
+    await expect(editActions.saveProduct({ cookies, request: request({ id: String(id), type: 'polish', opacity: 'opaque' }) }))
+      .rejects.toMatchObject({ location: `/polishes/${id}` });
+    expect(state()).toEqual({ magnetic: 0, needs_review: 1, legacy_pending: 0, opacity: 'opaque' });
+  });
+
   it('validates Type, moves a product between sections and redirects wrong-section URLs', async () => {
     const { db, cookies, topCoat } = setup();
     const row = () => db.prepare('SELECT type, nail_care_type_id AS careType FROM polishes WHERE id = 1').get();

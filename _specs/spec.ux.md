@@ -96,7 +96,7 @@ The inventory has two views built from the same screens: **Polishes** (`/polishe
 - **Header row:** Title (`Shared Inventory`), live count (`X of Y polishes • Showing <User>'s rating`), primary **`+ Add Polish`** button.
 - **Compact single-row filter bar:**
   - Case-insensitive search input (name, brand, notes, `#ID`, inventory ID).
-  - Multi-choice dropdown popovers: **Brand**, **Color**, **Finish**, **Effect**, plus **Nail Care Type** in the Nail Care view. Options are limited to the current view's products.
+  - Multi-choice dropdown popovers: **Brand**, **Color**, plus **Magnetic**, **Inclusion**, **Opacity**, **Effect**, and **Review** for polishes, or **Nail Care Type** for nail care. Options are limited to the current view's products.
     - Multiple selections within a category match **ANY** selected value; different categories match **ALL**.
     - Trigger buttons show an accent count badge when selections are active and a `Clear` footer button inside the popover.
   - **Sort dropdown:**
@@ -126,7 +126,7 @@ The inventory has two views built from the same screens: **Polishes** (`/polishe
 - **Right column — Details, Ratings & Personal Note:**
   - Badges (`#ID`, inventory ID if present, and nail care type for nail care products), title, uppercase brand, and `Edit` / `Delete` buttons.
   - `Delete` opens a confirmation modal warning that deletion is permanent and the sequential ID will not be reused.
-  - Grouped tag badges (Colors, Finishes, Effects) and **Shared Notes**.
+  - Color tags, polish designations, review indicator when needed, and **Shared Notes**.
   - **Attributed Ratings:**
     - Active user row highlighted in subtle panel with **large interactive SVG half-star rating** (`size: lg`) and `Clear` button.
     - All other users' ratings (including former/inactive accounts) rendered as read-only SVG stars with `Read-only` or `Inactive` badge.
@@ -140,11 +140,12 @@ The inventory has two views built from the same screens: **Polishes** (`/polishe
 - Centered single-panel form (`max-width: 720px`).
 - Fields: `Brand *`, `Type *` (Polish or Nail Care, preselected by view), `Nail Care Type *` (shown only for Nail Care, no default), name *, `Inventory ID` (optional, unique when provided). Changing `Type` on edit moves the product to the other view.
 - **Live duplicate warning banner:** Displays non-blocking amber warning if matching `Brand + Name` already exists; user may still save.
-- **Skeleton UI–style Input Chips (Colors, Finishes, Effects):**
+- **Skeleton UI–style Input Chips (Colors):**
   - Replaces toggled pill grids with a bordered chip container holding **removable pills** (each with an accessible right-side **`×`** button) and an inline typeahead text input.
   - Dropdown filters existing tags in that category (excluding already-selected ones) and offers inline **`Create "<term>"`** with a `New` badge when no exact case-insensitive match exists.
   - Keyboard support: `ArrowDown`/`ArrowUp` highlight options, `Enter`/`Tab` add selected or new tag, `Backspace` on empty input removes the last pill, `Escape` closes dropdown.
 - `Shared Notes` textarea, `Cancel`, and primary `Save Polish` / `Save Changes` button.
+- Polish forms also show magnetic, inclusion, opacity, and effect choices. While review is needed, show the preserved legacy values and an explicit save-and-mark-reviewed action; reviewed products may be marked for review again.
 
 ### 4.5 Brands (`REQ-009` – `REQ-011`)
 
@@ -154,7 +155,7 @@ The inventory has two views built from the same screens: **Polishes** (`/polishe
 ### 4.6 Tags & Types (`REQ-018` – `REQ-021`)
 
 - **Nail Care Types** panel: inline add input + table showing usage count and `Delete` button (`disabled` when in use).
-- **Tag categories** (`color`, `finish`, `effect`): separate panels with inline add inputs and removable tag chips (`×` removes the tag from all associated polishes).
+- **Color tags:** inline add inputs and removable tag chips. Inclusion, opacity, and effect choices are managed here only by administrators in admin mode.
 
 ### 4.7 Admin & Users (`REQ-002`, `REQ-004`, `REQ-007`, `REQ-052` – `REQ-055`, `REQ-065` – `REQ-068`)
 

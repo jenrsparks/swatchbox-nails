@@ -21,7 +21,6 @@
   let formProductLineId = $state(untrack(() => String(selected?.productLineId ?? '')));
   const singular = $derived(sections[formType].singular);
   const shortName = $derived(formType === 'polish' ? 'Polish' : 'Product');
-  const cats = ['color', 'finish', 'effect'] as const;
 
   $effect(() => {
     const line = taxonomy.productLines.find((item) => String(item.id) === formProductLineId);
@@ -74,16 +73,53 @@
     <label>Collection
       <CollectionTypeahead options={collections} selectedId={selected?.collectionId ?? null} />
     </label>
-    {#each cats as category}
-      <fieldset>
-        <legend>{category[0].toUpperCase() + category.slice(1)} tags</legend>
-        <TagPicker {category} options={taxonomy.tags.filter((tag) => tag.category === category).map((tag) => tag.name)} selected={selected?.tags[category] ?? []} />
-      </fieldset>
-    {/each}
+    <fieldset>
+      <legend>Color tags</legend>
+      <TagPicker category="color" options={taxonomy.tags.filter((tag) => tag.category === 'color').map((tag) => tag.name)} selected={selected?.tags.color ?? []} />
+    </fieldset>
+    {#if formType === 'polish'}
+      {#if selected?.designations.legacyPending}
+        <p>Legacy classifications will be mapped when this product is saved as a polish. Review them afterward.</p>
+      {:else}
+        <label><input type="checkbox" name="magnetic" value="true" checked={selected?.designations.magnetic ?? false} /> Magnetic</label>
+        <label>Opacity
+          <select name="opacity">
+            <option value="">Unspecified</option>
+            {#each taxonomy.designations.filter((item) => item.category === 'opacity') as choice}
+              <option value={choice.name} selected={selected?.designations.opacity === choice.name}>{choice.name}</option>
+            {/each}
+          </select>
+        </label>
+        {#each [{ category: 'inclusion', label: 'Inclusion types', field: 'inclusion' }, { category: 'effect', label: 'Effects', field: 'effects' }] as group}
+          <fieldset>
+            <legend>{group.label}</legend>
+            {#each taxonomy.designations.filter((item) => item.category === group.category) as choice}
+              <label><input type="checkbox" name={group.field} value={choice.name}
+                checked={group.category === 'inclusion' ? selected?.designations.inclusion.includes(choice.name) : selected?.designations.effect.includes(choice.name)} /> {choice.name}</label>
+            {/each}
+          </fieldset>
+        {/each}
+      {/if}
+      {#if selected?.designations.needsReview}
+        <div>
+          <strong>Legacy classifications (read-only)</strong>
+          {#each selected.legacyDesignations as legacy}
+            <span class="badge preset-tonal">{legacy.category}: {legacy.name}</span>
+          {:else}<p>No legacy classifications recorded.</p>{/each}
+        </div>
+      {/if}
+    {/if}
     <label>Shared Notes <textarea name="notes" rows="4">{selected?.notes ?? ''}</textarea></label>
     <div class="button-row">
       <a class="button" href={selected ? productPath(selected) : sections[type].path}>Cancel</a>
       <button class="button primary" type="submit">{selected ? 'Save Changes' : `Save ${shortName}`}</button>
+      {#if selected && formType === 'polish' && !selected.designations.legacyPending}
+        {#if selected.designations.needsReview}
+          <button class="button" type="submit" name="reviewAction" value="reviewed">Save and Mark Reviewed</button>
+        {:else}
+          <button class="button" type="submit" name="reviewAction" value="reopen">Save and Mark Needs Review</button>
+        {/if}
+      {/if}
     </div>
   </form>
 </section>
