@@ -20,7 +20,7 @@
 </form>
 <div class="table-wrap">
   <table>
-    <thead><tr><th>Brand</th><th>Website</th><th>Polishes</th><th>Actions</th></tr></thead>
+    <thead><tr><th>Brand</th><th>Website</th><th>Products</th><th>Actions</th></tr></thead>
     <tbody>
       {#each data.taxonomy.brands as brand}
         <tr>
@@ -33,9 +33,9 @@
             </form>
           </td>
           <td>{#if brand.website}<a href={brand.website} target="_blank" rel="noopener noreferrer">{brand.website}</a>{:else}—{/if}</td>
-          <td>{brand.polishCount}</td>
+          <td>{brand.productCount}</td>
           <td><ConfirmAction action="?/deleteBrand" fields={{ id: brand.id }} label="Delete" title={`Delete ${brand.name}?`}
-            description="This permanently removes the brand." confirmLabel="Delete Brand" disabled={brand.polishCount > 0} /></td>
+            description="This permanently removes the brand." confirmLabel="Delete Brand" disabled={brand.productCount > 0} /></td>
         </tr>
       {/each}
     </tbody>

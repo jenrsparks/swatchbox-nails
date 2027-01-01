@@ -20,8 +20,8 @@ Build the v1 shared inventory as a single SvelteKit application, with personal a
 ### Planning assumptions and decisions
 
 - The user-approved stack and the requirements' entity descriptions are the available design inputs. This is a new application; no existing source, constitution, topology, or separate design artifacts were found.
-- Use an optional, user-entered collection ID distinct from the generated numeric ID. Treat blank input as absent and enforce uniqueness on non-empty values. Compare collection IDs exactly; confirm any case-folding policy before changing that behavior.
-- Log age and size limits are configurable, defaulting to 14 days and 20 MB. The requirements spec has been updated to reflect this and the collection-ID clarification.
+- Use an optional, user-entered inventory ID distinct from the generated numeric ID. Treat blank input as absent and enforce uniqueness on non-empty values. Compare inventory IDs exactly; confirm any case-folding policy before changing that behavior.
+- Log age and size limits are configurable, defaulting to 14 days and 20 MB. The requirements spec has been updated to reflect this and the inventory-ID clarification.
 - Use a maintained SQLite driver and image-processing library that demonstrably work on the selected Node version and ARM64. HEIC support depends on actual codec availability: verify on the Pi; provide an explicit unsupported-format error where unavailable, as REQ-029 permits.
 - Preserve SvelteKit's scaffolded TypeScript configuration rather than replacing it with a generic `tsc --init` configuration. Keep strict type checking and use the framework's build and check commands.
 - A user-initiated server operation is the logging unit. Route loads and actions must each have one well-defined boundary; internal service calls must not each create another completion entry. Authenticated image reads are application operations; static asset requests are excluded.
@@ -78,7 +78,7 @@ The checkboxes below preserve the original implementation breakdown and are not 
 
 - [ ] T001 [Plan:1.1] Scaffold SvelteKit, TypeScript, Skeleton, Node adapter, and build/check/test scripts in `package.json`, `svelte.config.js`, and `tsconfig.json`; preserve generated SvelteKit conventions.
 - [ ] T002 [Plan:1.1] Define the ARM64-compatible image, Docker-managed persistent data volume, separate backup-directory mount, and runtime configuration in `Dockerfile`, `.dockerignore`, and `compose.yaml`.
-- [ ] T003 [Plan:1.2] Create migrations in `src/lib/server/db/migrations/` for identities, sessions, brands, types, tags, polishes, personal notes, ratings, and photo metadata; enforce one note per user/polish, referential integrity, unique collection IDs, and non-reused numeric polish IDs.
+- [ ] T003 [Plan:1.2] Create migrations in `src/lib/server/db/migrations/` for identities, sessions, brands, types, tags, polishes, personal notes, ratings, and photo metadata; enforce one note per user/polish, referential integrity, unique inventory IDs, and non-reused numeric polish IDs.
 - [ ] T004 [Plan:1.2] Implement SQLite initialization, migration execution, transactions, and idempotent starter-type/tag seeding in `src/lib/server/db/index.ts` and `src/lib/server/db/seed.ts`; keep the database in the persistent data volume.
 - [ ] T005 [Plan:1.2] Test fresh and repeat initialization, uniqueness, referential constraints, and deletion followed by new numeric ID assignment in `tests/db.test.ts`.
 
@@ -98,9 +98,9 @@ The checkboxes below preserve the original implementation breakdown and are not 
 ### Phase 3 — Shared inventory
 
 - [ ] T016 [US1] [Plan:3.1] Implement brand CRUD and case-insensitive uniqueness, deletion restrictions, and selectable duplicate handling in `src/lib/server/catalog/brands.ts` and `src/routes/(app)/brands/+page.server.ts`.
-- [ ] T017 [US1] [Plan:3.1] Implement polish creation/edit/deletion, required fields, stable generated ID, optional editable unique collection ID, duplicate warning with explicit save-anyway, and owner-authorized personal-note operations in `src/lib/server/catalog/polishes.ts`, `src/lib/server/catalog/personal-notes.ts`, and `src/routes/(app)/polishes/`.
+- [ ] T017 [US1] [Plan:3.1] Implement polish creation/edit/deletion, required fields, stable generated ID, optional editable unique inventory ID, duplicate warning with explicit save-anyway, and owner-authorized personal-note operations in `src/lib/server/catalog/polishes.ts`, `src/lib/server/catalog/personal-notes.ts`, and `src/routes/(app)/polishes/`.
 - [ ] T018 [US1] [Plan:3.1] Implement product-type and categorized-tag management, uniqueness, deletion/reassignment rules, and polish associations in `src/lib/server/catalog/classifications.ts` and `src/routes/(app)/settings/classifications/+page.server.ts`.
-- [ ] T019 [US1] [Plan:3.1] Test duplicate brand/polish handling, optional collection-ID uniqueness and edits, reference restrictions, ordinary catalog access with admin mode off, and personal-note isolation for both users and administrators in `tests/catalog.test.ts`.
+- [ ] T019 [US1] [Plan:3.1] Test duplicate brand/polish handling, optional inventory-ID uniqueness and edits, reference restrictions, ordinary catalog access with admin mode off, and personal-note isolation for both users and administrators in `tests/catalog.test.ts`.
 - [ ] T020 [US2] [Plan:3.2] Implement per-person optional ratings from 0.5 through 5 in half-star steps, visibility, owner-only edits, and inactive-user retention/deletion rules in `src/lib/server/catalog/ratings.ts` and `src/routes/(app)/polishes/[id]/+page.server.ts`.
 - [ ] T021 [US2] [Plan:3.2] Test independent ratings, clear/update, valid boundaries, and inactive-user/admin restrictions in `tests/ratings.test.ts`.
 - [ ] T022 [US1] [Plan:3.3] Implement case-insensitive search of shared fields and only the authenticated user's personal notes, both ID lookups, OR-within/AND-across filtering, overview data, and specified sorts in `src/lib/server/catalog/search.ts` and `src/routes/(app)/+page.server.ts`.

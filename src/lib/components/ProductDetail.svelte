@@ -4,9 +4,10 @@
   import ConfirmAction from "$lib/components/ConfirmAction.svelte";
   import { Carousel } from "@skeletonlabs/skeleton-svelte";
   import { BookImage } from "@lucide/svelte";
-  import type { PageProps } from "./$types";
+  import { productPath, sections } from "$lib/products";
+  import type { PolishCatalogEntry } from "$lib/server/catalog";
 
-  let { data }: PageProps = $props();
+  let { data }: { data: { selected: PolishCatalogEntry } } = $props();
   let carouselPage = $state(0);
   let carouselInitialized = $state(false);
   let personalNoteEditing = $state(false);
@@ -61,15 +62,15 @@
 <svelte:head><title>{selected.name} · SwatchBox</title></svelte:head>
 
 <div class="flex items-center justify-between gap-3">
-  <a class="btn btn-sm back" href="/inventory">← Back to Inventory</a>
+  <a class="btn btn-sm back" href={sections[selected.type].path}>← Back to {sections[selected.type].title}</a>
   <div class="button-row flex items-center gap-2">
-    <a class="btn btn-sm" href={`/inventory/${selected.id}/edit`}>Edit</a>
+    <a class="btn btn-sm" href={`${productPath(selected)}/edit`}>Edit</a>
     <ConfirmAction
       action="?/deletePolish"
       fields={{ id: selected.id }}
       label="Delete"
       title={`Delete #${selected.id} ${selected.name}?`}
-      description="This permanently removes the polish, its photos and ratings. Its ID will not be reused."
+      description="This permanently removes the product, its photos and ratings. Its ID will not be reused."
       confirmLabel="Delete Permanently"
     />
   </div>
@@ -80,9 +81,9 @@
     <div class="detail-top">
       <div>
         <div class="tile-meta">
-          <span class="preset-tonal badge">{selected.type}</span>
-          {#if selected.collectionId}<span class="preset-tonal badge mono">
-              #{selected.collectionId}
+          {#if selected.nailCareType}<span class="preset-tonal badge">{selected.nailCareType}</span>{/if}
+          {#if selected.inventoryId}<span class="preset-tonal badge mono">
+              #{selected.inventoryId}
             </span>{/if}
         </div>
         <div
@@ -100,6 +101,12 @@
           </span>
         </div>
         <p class="tile-brand">{selected.brand}</p>
+        {#if selected.productUrl}
+          <p class="tile-brand"><a href={selected.productUrl} target="_blank" rel="noopener noreferrer">View Website Listing</a></p>
+        {/if}
+        {#if selected.collectionId && selected.collectionName}
+          <p class="tile-brand">Collection: <a href={`/collections/${selected.collectionId}`}>{selected.collectionName}</a></p>
+        {/if}
       </div>
     </div>
     <div class="grid auto-cols-fr grid-flow-col gap-4 min-w-0 mb-6">

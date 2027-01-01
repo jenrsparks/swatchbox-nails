@@ -36,7 +36,7 @@ export const actions: Actions = {
   deleteBrand: async ({ request, cookies }) => {
     const user = requireUser(cookies);
     try { getDb().prepare('DELETE FROM brands WHERE id = ?').run(Number((await request.formData()).get('id'))); }
-    catch (error) { if (String(error).includes('FOREIGN KEY')) return fail(400, { message: 'Reassign or delete associated polishes before removing this brand.' }); throw error; }
+    catch (error) { if (String(error).includes('FOREIGN KEY')) return fail(400, { message: 'Reassign or delete associated products before removing this brand.' }); throw error; }
     await writeCompletion({ actor: user.username, action: 'brand.delete', code: 'BRAND_DELETED', outcome: 'success' });
     redirect(303, '/brands');
   }

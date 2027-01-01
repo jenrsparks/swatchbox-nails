@@ -4,8 +4,8 @@
 
 	interface Props {
 		/** ID of the record the photos belong to */
-		id: number;
-		idName: string;
+		id?: number;
+		idName?: string;
 		accept?: string;
 		/** Defaults to the named action on the route this is rendered on */
 		action?: string;
@@ -13,6 +13,8 @@
 		/** In bytes. 25 MB by default; Skeleton takes bytes, not a formatted string. */
 		maxFileSize?: number;
 		message?: string;
+		name?: string;
+		submitLabel?: string;
 	}
 
 	let {
@@ -23,6 +25,8 @@
 		maxFiles = 1,
 		maxFileSize = 25 * 1024 * 1024, /** = 25 MB */
 		message,
+		name = 'image',
+		submitLabel = 'Upload File',
 	}: Props = $props();
 
 	let rejected = $state<string[]>([]);
@@ -44,10 +48,12 @@
 </script>
 
 <form {action} method="POST" enctype="multipart/form-data" class="panel">
-	<input type="hidden" name={idName} value={id} />
+	{#if idName && id !== undefined}
+		<input type="hidden" name={idName} value={id} />
+	{/if}
 
 	<FileUpload
-		name="image"
+		{name}
 		{maxFiles}
 		{maxFileSize}
 		{accept}
@@ -96,6 +102,6 @@
 	{/if}
 
 	<footer class="flex justify-end">
-		<button class="button btn preset-filled-brand" type="submit">Upload File</button>
+		<button class="button btn preset-filled-brand" type="submit">{submitLabel}</button>
 	</footer>
 </form>

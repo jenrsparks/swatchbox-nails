@@ -11,6 +11,12 @@ const exec = promisify(execFile);
 const dataDirectory = () => process.env.DATA_DIR || join(process.cwd(), 'data');
 const backupDirectory = () => process.env.BACKUP_DIR || join(process.cwd(), 'backups');
 const filenamePattern = /^[0-9a-f-]+\.webp$/i;
+const backupFilenamePattern = /^swatchbox-backup-.+\.tar\.gz$/;
+
+export function getBackupPath(name: string): string | null {
+  if (!backupFilenamePattern.test(name) || name.includes('/') || name.includes('\\')) return null;
+  return join(backupDirectory(), name);
+}
 
 async function archiveFiles(archive: string): Promise<string[]> {
   const { stdout } = await exec('tar', ['-tzf', archive], { maxBuffer: 8 * 1024 * 1024 });

@@ -1,12 +1,10 @@
 import { fail, redirect, error } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getDb } from '$lib/server/db';
-import { listBackups } from '$lib/server/backup';
 import { requireUser } from '$lib/server/request-auth';
 import { requireAdmin } from '$lib/server/request-auth';
 import { hashPassword } from '$lib/server/auth';
 import { writeCompletion } from '$lib/server/logging';
-import { createBackup } from '$lib/server/backup';
 
 export const load: PageServerLoad = async ({ cookies }) => {
   const user = requireUser(cookies);
@@ -14,7 +12,7 @@ export const load: PageServerLoad = async ({ cookies }) => {
   const accounts = (getDb().prepare('SELECT id, username, role, active FROM users ORDER BY id')
     .all() as { id: number; username: string; role: string; active: number }[])
     .map((account) => ({ ...account, active: Boolean(account.active) }));
-  return { accounts, backups: await listBackups() };
+  return { accounts };
 };
 
 export const actions: Actions = {
@@ -55,19 +53,6 @@ export const actions: Actions = {
     db.prepare('UPDATE users SET active = 0 WHERE id = ?').run(targetId);
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(targetId);
     await writeCompletion({ actor: user.username, action: 'account.deactivate', code: 'ACCOUNT_DEACTIVATED', outcome: 'success' });
-    redirect(303, '/admin');
-  },
-  backupNow: async ({ cookies }) => {
-    const user = requireUser(cookies);
-    requireAdmin(user);
-    try {
-      const backup = await createBackup();
-      await writeCompletion({ actor: user.username, action: 'backup.manual', code: 'BACKUP_OK', outcome: 'success', message: `Created verified archive ${backup.name}.` });
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : 'Backup failed for an unknown reason.';
-      await writeCompletion({ actor: user.username, action: 'backup.manual', code: 'ERR_BACKUP_FAILED', outcome: 'failure', message: reason });
-      return fail(500, { message: `Backup failed: ${reason}` });
-    }
     redirect(303, '/admin');
   }
 };

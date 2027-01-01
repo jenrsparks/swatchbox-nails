@@ -4,12 +4,62 @@ import { join } from 'node:path';
 
 let connection: Database.Database | undefined;
 
-const initialTypes = ['polish', 'top coat', 'base coat', 'strengthener', 'ridge filler'];
+const initialNailCareTypes = ['top coat', 'base coat', 'strengthener', 'ridge filler'];
 const initialTags = {
   color: ['black', 'white', 'gray', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'brown', 'nude', 'clear'],
   finish: ['glossy', 'matte', 'satin'],
   effect: ['glitter', 'shimmer', 'holographic', 'iridescent', 'glow-in-the-dark', 'thermal', 'magnetic']
 };
+
+const polishTableSql = (table: string) => `
+  CREATE TABLE IF NOT EXISTS ${table} (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    brand_id INTEGER NOT NULL REFERENCES brands(id) ON DELETE RESTRICT,
+    type TEXT NOT NULL DEFAULT 'polish' CHECK (type IN ('polish', 'nail_care')),
+    nail_care_type_id INTEGER REFERENCES nail_care_types(id) ON DELETE RESTRICT,
+    inventory_id TEXT UNIQUE,
+    product_url TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    collection_id INTEGER REFERENCES collections(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK ((type = 'polish') = (nail_care_type_id IS NULL))
+  );
+`;
+
+// SQLite cannot change these columns in place, so the polishes table is rebuilt.
+function migrateProductTypes(db: Database.Database) {
+  db.pragma('foreign_keys = OFF');
+  try {
+    db.transaction(() => {
+      const sequence = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'polishes'").get() as { seq: number } | undefined;
+      db.exec(`
+        INSERT INTO nail_care_types(id, name) SELECT id, name FROM product_types WHERE name <> 'polish';
+        ${polishTableSql('polishes_migrated')}
+        INSERT INTO polishes_migrated(id, name, brand_id, type, nail_care_type_id, inventory_id, product_url, notes, collection_id, created_at)
+          SELECT p.id, p.name, p.brand_id,
+            CASE WHEN t.name = 'polish' THEN 'polish' ELSE 'nail_care' END,
+            CASE WHEN t.name = 'polish' THEN NULL ELSE p.type_id END,
+            p.inventory_id, p.product_url, p.notes, p.collection_id, p.created_at
+          FROM polishes p LEFT JOIN product_types t ON t.id = p.type_id;
+        DROP TABLE polishes;
+        ALTER TABLE polishes_migrated RENAME TO polishes;
+        DROP TABLE product_types;
+        CREATE INDEX polishes_name ON polishes(name COLLATE NOCASE);
+      `);
+      // Keeps IDs of previously deleted polishes from being reused.
+      if (sequence) {
+        db.prepare("DELETE FROM sqlite_sequence WHERE name = 'polishes'").run();
+        db.prepare("INSERT INTO sqlite_sequence(name, seq) VALUES ('polishes', ?)").run(sequence.seq);
+      }
+      if ((db.pragma('foreign_key_check(polishes)') as unknown[]).length) {
+        throw new Error('Product type migration found broken references; no changes were made.');
+      }
+    })();
+  } finally {
+    db.pragma('foreign_keys = ON');
+  }
+}
 
 export function getDb(): Database.Database {
   if (connection) return connection;
@@ -18,6 +68,24 @@ export function getDb(): Database.Database {
   connection = new Database(join(dataDir, 'swatchbox.sqlite'));
   connection.pragma('journal_mode = WAL');
   connection.pragma('foreign_keys = ON');
+  const existingTables = connection.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[];
+  const tableNames = new Set(existingTables.map((table) => table.name));
+  if (tableNames.has('sets') && tableNames.has('collections')) {
+    throw new Error('Database contains both legacy sets and collections tables; resolve the duplicate schema before starting.');
+  }
+  if (tableNames.has('sets')) connection.exec('ALTER TABLE sets RENAME TO collections');
+  if (tableNames.has('polishes')) {
+    let existingPolishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
+    if (existingPolishColumns.some((column) => column.name === 'collection_id')
+      && !existingPolishColumns.some((column) => column.name === 'inventory_id')) {
+      connection.exec('ALTER TABLE polishes RENAME COLUMN collection_id TO inventory_id');
+      existingPolishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
+    }
+    if (existingPolishColumns.some((column) => column.name === 'set_id')
+      && !existingPolishColumns.some((column) => column.name === 'collection_id')) {
+      connection.exec('ALTER TABLE polishes RENAME COLUMN set_id TO collection_id');
+    }
+  }
   connection.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,7 +113,7 @@ export function getDb(): Database.Database {
       name TEXT NOT NULL COLLATE NOCASE UNIQUE,
       website TEXT NOT NULL DEFAULT ''
     );
-    CREATE TABLE IF NOT EXISTS product_types (
+    CREATE TABLE IF NOT EXISTS nail_care_types (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL COLLATE NOCASE UNIQUE
     );
@@ -55,15 +123,16 @@ export function getDb(): Database.Database {
       name TEXT NOT NULL COLLATE NOCASE,
       UNIQUE(category, name)
     );
-    CREATE TABLE IF NOT EXISTS polishes (
+    ${polishTableSql('polishes')}
+    CREATE TABLE IF NOT EXISTS collections (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
-      brand_id INTEGER NOT NULL REFERENCES brands(id) ON DELETE RESTRICT,
-      type_id INTEGER NOT NULL REFERENCES product_types(id) ON DELETE RESTRICT,
-      collection_id TEXT UNIQUE,
-      notes TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      link TEXT NOT NULL DEFAULT '',
+      image_filename TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE INDEX IF NOT EXISTS collections_name ON collections(name COLLATE NOCASE);
     CREATE INDEX IF NOT EXISTS polishes_name ON polishes(name COLLATE NOCASE);
     CREATE TABLE IF NOT EXISTS polish_tags (
       polish_id INTEGER NOT NULL REFERENCES polishes(id) ON DELETE CASCADE,
@@ -102,12 +171,53 @@ export function getDb(): Database.Database {
       outcome TEXT NOT NULL,
       message TEXT NOT NULL DEFAULT ''
     );
+    CREATE TABLE IF NOT EXISTS import_jobs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      filename TEXT NOT NULL,
+      actor TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('pending', 'running', 'completed', 'failed')),
+      total INTEGER NOT NULL DEFAULT 0,
+      current INTEGER NOT NULL DEFAULT 0,
+      success_count INTEGER NOT NULL DEFAULT 0,
+      warning_count INTEGER NOT NULL DEFAULT 0,
+      error_count INTEGER NOT NULL DEFAULT 0,
+      log_error TEXT NOT NULL DEFAULT '',
+      started_at TEXT,
+      completed_at TEXT,
+      error_message TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS import_job_rows (
+      job_id INTEGER NOT NULL REFERENCES import_jobs(id) ON DELETE CASCADE,
+      row_number INTEGER NOT NULL,
+      payload_json TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('pending', 'success', 'warning', 'error')),
+      message TEXT NOT NULL DEFAULT '',
+      PRIMARY KEY(job_id, row_number)
+    );
+    CREATE INDEX IF NOT EXISTS import_job_rows_status ON import_job_rows(job_id, status);
   `);
 
-  const insertType = connection.prepare('INSERT OR IGNORE INTO product_types(name) VALUES (?)');
+  let polishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
+  if (!polishColumns.some((column) => column.name === 'product_url')) {
+    connection.exec("ALTER TABLE polishes ADD COLUMN product_url TEXT NOT NULL DEFAULT ''");
+  }
+  if (!polishColumns.some((column) => column.name === 'collection_id')) {
+    connection.exec('ALTER TABLE polishes ADD COLUMN collection_id INTEGER REFERENCES collections(id) ON DELETE SET NULL');
+  }
+  const collectionColumns = connection.prepare('PRAGMA table_info(collections)').all() as { name: string }[];
+  if (!collectionColumns.some((column) => column.name === 'image_filename')) {
+    connection.exec("ALTER TABLE collections ADD COLUMN image_filename TEXT NOT NULL DEFAULT ''");
+  }
+  connection.exec('DROP INDEX IF EXISTS sets_name');
+
+  if (tableNames.has('product_types')) migrateProductTypes(connection);
+
+  // Seeded once, so renamed or deleted types are not recreated.
+  const seedNailCareTypes = !tableNames.has('nail_care_types') && !tableNames.has('product_types');
+  const insertType = connection.prepare('INSERT OR IGNORE INTO nail_care_types(name) VALUES (?)');
   const insertTag = connection.prepare('INSERT OR IGNORE INTO tags(category, name) VALUES (?, ?)');
   const seed = connection.transaction(() => {
-    for (const type of initialTypes) insertType.run(type);
+    if (seedNailCareTypes) for (const type of initialNailCareTypes) insertType.run(type);
     for (const [category, names] of Object.entries(initialTags)) {
       for (const name of names) insertTag.run(category, name);
     }
@@ -121,4 +231,4 @@ export function closeDb(): void {
   connection = undefined;
 }
 
-export { initialTags, initialTypes };
+export { initialTags, initialNailCareTypes };

@@ -16,6 +16,8 @@ export async function restoreBackup(archive: string): Promise<void> {
   const previousDb = join(staging, 'previous.sqlite');
   const previousPhotos = join(staging, 'previous-photos');
   const liveDb = join(dataDir, 'swatchbox.sqlite');
+  const liveDbWal = `${liveDb}-wal`;
+  const liveDbShm = `${liveDb}-shm`;
   const livePhotos = join(dataDir, 'photos');
   let movedOldDb = false;
   let movedOldPhotos = false;
@@ -42,6 +44,8 @@ export async function restoreBackup(archive: string): Promise<void> {
     }
 
     try {
+      await rm(liveDbWal, { force: true });
+      await rm(liveDbShm, { force: true });
       await rename(liveDb, previousDb);
       movedOldDb = true;
     } catch (error) {
@@ -63,6 +67,8 @@ export async function restoreBackup(archive: string): Promise<void> {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   } catch (error) {
+    await rm(liveDbWal, { force: true });
+    await rm(liveDbShm, { force: true });
     if (installedDb) await rm(liveDb, { force: true });
     if (installedPhotos) await rm(livePhotos, { recursive: true, force: true });
     if (movedOldDb) await rename(previousDb, liveDb);

@@ -1,39 +1,43 @@
 metadata:
-  generated: "2026-12-28"
-  source_plan: "spec.implementation.md"
-  target_tasks: "spec.implementation.md"
+  generated: "2027-01-01"
+  source_plan: "plan.md"
+  target_tasks: "plan.md"
+
 summary:
-  total_plan_items: 12
-  covered_plan_items: 12
+  total_plan_items: 9
+  covered_plan_items: 9
   missing_plan_items: 0
   coverage_percentage: 100.0
-  total_tasks_generated: 38
+  total_tasks_generated: 23
   orphan_tasks: 0
+
 phases:
   - phase_id: "Phase-1"
     items:
       - {item_id: "1.1", tasks: [T001, T002]}
-      - {item_id: "1.2", tasks: [T003, T004, T005]}
+      - {item_id: "1.2", tasks: [T003, T014, T015, T017]}
   - phase_id: "Phase-2"
     items:
-      - {item_id: "2.1", tasks: [T006, T007]}
-      - {item_id: "2.2", tasks: [T008, T009, T010, T011]}
-      - {item_id: "2.3", tasks: [T012, T013, T014, T015]}
+      - {item_id: "2.1", tasks: [T004, T005]}
+      - {item_id: "2.2", tasks: [T006, T007, T008, T009]}
+      - {item_id: "2.3", tasks: [T010, T011, T012]}
+      - {item_id: "2.4", tasks: [T013]}
   - phase_id: "Phase-3"
     items:
-      - {item_id: "3.1", tasks: [T016, T017, T018, T019]}
-      - {item_id: "3.2", tasks: [T020, T021]}
-      - {item_id: "3.3", tasks: [T022, T023]}
+      - {item_id: "3.1", tasks: [T016, T017]}
+      - {item_id: "3.2", tasks: [T017]}
   - phase_id: "Phase-4"
     items:
-      - {item_id: "4.1", tasks: [T024, T025, T026]}
-      - {item_id: "4.2", tasks: [T027, T028, T029]}
-      - {item_id: "4.3", tasks: [T030, T031, T032, T033, T034]}
-  - phase_id: "Phase-5"
-    items:
-      - {item_id: "5.1", tasks: [T035, T036, T037, T038]}
+      - {item_id: "4.1", tasks: [T018, T022]}
+      - {item_id: "4.2", tasks: [T019, T020, T021, T022, T023]}
+
 missing_plan_items: []
 orphan_tasks: []
+upstream_trace:
+  - {plan_item: "1.1", source_requirements: ["REQ-012", "REQ-018", "REQ-019", "REQ-064", "REQ-074"], tasks: ["T001", "T002"]}
+  - {plan_item: "2.2", source_requirements: ["REQ-012", "REQ-013", "REQ-015", "REQ-018", "REQ-019", "REQ-020", "REQ-064", "REQ-074"], tasks: ["T006", "T007", "T008", "T009"]}
+  - {plan_item: "4.1", source_requirements: ["REQ-052", "REQ-053", "REQ-054"], tasks: ["T014", "T015", "T018", "T022"]}
+
 validation:
   passed: true
   errors: []

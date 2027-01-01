@@ -20,7 +20,7 @@
 
 <svelte:head>
   <title>Sign in · SwatchBox</title>
-  <meta name="description" content="Shared household nail polish inventory" />
+  <meta name="description" content="Shared household nail polish catalog" />
 </svelte:head>
 
 <main class="login-page">
@@ -32,7 +32,7 @@
       </button>
     </header>
     <h1>Sign in</h1>
-    <p class="text-surface-600-400 text-sm">Shared household nail polish inventory.</p>
+    <p class="text-surface-600-400 text-sm">Shared household nail polish catalog.</p>
     {#if form?.message}<p class="banner danger" role="alert">{form.message}</p>{/if}
     {#if !data.hasAccounts}
       <p class="banner warning">No administrator account exists yet. Run <code>npm run admin -- bootstrap</code> on the server to create one.</p>
