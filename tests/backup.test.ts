@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { closeDb, getDb } from '../src/lib/server/db';
-import { createBackup, listBackups } from '../src/lib/server/backup';
+import { createBackup, getBackupPath, listBackups } from '../src/lib/server/backup';
 import { restoreBackup } from '../src/lib/server/backup/restore';
 
 let dataDir = '';
@@ -41,6 +41,14 @@ afterEach(() => {
 });
 
 describe('manual backup and offline restore', () => {
+  it('only resolves backup filenames within the configured backup directory', () => {
+    setup();
+    const name = 'swatchbox-backup-2027-01-01T00-00-00-000Z-test.tar.gz';
+    expect(getBackupPath(name)).toBe(join(backupDir, name));
+    expect(getBackupPath('../swatchbox.sqlite')).toBeNull();
+    expect(getBackupPath('photo.webp')).toBeNull();
+  });
+
   it('creates a verified self-contained database and photo archive and restores it', async () => {
     setup();
     const backup = await createBackup();
@@ -52,7 +60,11 @@ describe('manual backup and offline restore', () => {
 
     getDb().prepare('DELETE FROM polishes WHERE id = ?').run(polishId);
     closeDb();
+    writeFileSync(join(dataDir, 'swatchbox.sqlite-wal'), 'stale-wal');
+    writeFileSync(join(dataDir, 'swatchbox.sqlite-shm'), 'stale-shm');
     await restoreBackup(archive);
+    expect(existsSync(join(dataDir, 'swatchbox.sqlite-wal'))).toBe(false);
+    expect(existsSync(join(dataDir, 'swatchbox.sqlite-shm'))).toBe(false);
     expect(existsSync(join(dataDir, 'photos', photoName))).toBe(true);
     expect((getDb().prepare('SELECT name FROM polishes WHERE id = ?').get(polishId) as { name: string }).name).toBe('Restore me');
   });

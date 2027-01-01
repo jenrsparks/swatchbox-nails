@@ -12,10 +12,10 @@
   }
 </script>
 
-<svelte:head><title>Admin &amp; Users · SwatchBox</title></svelte:head>
+<svelte:head><title>User Administration · SwatchBox</title></svelte:head>
 {#if form?.message}<p class="banner danger" role="alert">{form.message}</p>{/if}
 
-<h1>Admin &amp; Users</h1>
+<h1>User Administration</h1>
 {#if !data.user.adminMode}
   <p class="banner warning">Admin Mode is off. Account actions are locked.
     {#if data.user.role === 'admin'}<button class="btn-sm" type="button" onclick={openAdminPrompt}>Enable Admin Mode</button>{/if}
@@ -46,21 +46,4 @@
       </tbody>
     </table>
   </div>
-</section>
-<section class="panel">
-  <h2>Daily Backups</h2>
-  <p>Scheduled daily at 2:00 a.m. server-local time. Keep the 3 most recent verified archives in the separate backup mount.</p>
-  <p class="muted">Daily backups run at the configured server-local time. Manual verified backups and three-archive retention are also available.</p>
-  <form method="POST" action="?/backupNow"><button class="button" type="submit" disabled={!data.user.adminMode}>Run Backup Now</button></form>
-  <div class="table-wrap">
-    <table><thead><tr><th>Archive</th><th>Size</th><th>Status</th></tr></thead><tbody>
-      {#each data.backups as backup}<tr><td class="mono">{backup.name}</td><td>{(backup.size / 1024 / 1024).toFixed(2)} MB</td><td>Verified</td></tr>
-      {:else}<tr><td colspan="3">No successful backups yet.</td></tr>{/each}
-    </tbody></table>
-  </div>
-</section>
-<section class="panel">
-  <h2>Inventory Import</h2>
-  <p>Upload a CSV to add inventory records individually. Each row is processed independently, and collection names are created when needed.</p>
-  <a class="button" href="/admin/inventory-import" aria-disabled={!data.user.adminMode}>Bulk Import Inventory</a>
 </section>

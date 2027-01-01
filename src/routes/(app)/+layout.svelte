@@ -83,9 +83,10 @@
           <form method="POST" action="/?/disableAdmin">
             <button type="submit" class="chip admin-badge on">Admin: ON</button>
           </form>
-          <a href="/admin">Admin &amp; Users</a>
-          <a href="/admin/inventory-import">Bulk Import Inventory</a>
+          <a href="/admin">User Administration</a>
+          <a href="/admin/inventory-import">Bulk Import</a>
           <a href="/admin/logs">Operational Logs</a>
+          <a href="/admin/backups">Backup &amp; Restore</a>
         {:else}
           <button type="button" class="chip admin-badge" onclick={() => { adminPromptError = ''; adminPromptOpen = true; }}>
             Admin: OFF
@@ -143,9 +144,10 @@
               <form method="POST" action="/?/disableAdmin">
                 <button type="submit" class="chip admin-badge on" >Admin: ON</button>
               </form>
-              <a href="/admin">Admin &amp; Users</a>
-              <a href="/admin/inventory-import">Bulk Import Inventory</a>
+              <a href="/admin">User Administration</a>
+              <a href="/admin/inventory-import">Bulk Import</a>
               <a href="/admin/logs">Operational Logs</a>
+              <a href="/admin/backups">Backup &amp; Restore</a>
             {:else}
               <button type="button" class="chip admin-badge" onclick={() => { adminPromptError = ''; adminPromptOpen = true; }}>
                 Admin: OFF
