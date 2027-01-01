@@ -98,9 +98,6 @@
         <div class="tile-body">
           <a class="tile-title" title={polish.name} href={productPath(polish)}>{polish.name}</a>
           <div class="tile-brand">{polish.brand}</div>
-          {#if polish.productUrl}
-            <div class="tile-brand"><a href={polish.productUrl} target="_blank" rel="noopener noreferrer">View listing</a></div>
-          {/if}
           {#if polish.collectionId && polish.collectionName}
             <div class="tile-brand"><a href={`/collections/${polish.collectionId}`}>{polish.collectionName}</a></div>
           {/if}

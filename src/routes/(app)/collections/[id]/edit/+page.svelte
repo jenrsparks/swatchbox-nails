@@ -9,7 +9,7 @@
 {#if form?.message}<p class="banner danger" role="alert">{form.message}</p>{/if}
 
 <section class="form-page">
-  <h1>Edit Collection #{data.selected.id}</h1>
+  <h1>Edit Collection</h1>
   <form method="POST" action="?/saveCollection" enctype="multipart/form-data" class="panel form-stack">
     <input type="hidden" name="id" value={data.selected.id} />
     <label>Collection Name * <input required name="name" value={data.selected.name} maxlength="200" /></label>
