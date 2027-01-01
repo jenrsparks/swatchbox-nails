@@ -59,3 +59,8 @@
     </tbody></table>
   </div>
 </section>
+<section class="panel">
+  <h2>Inventory Import</h2>
+  <p>Upload a CSV to add inventory records individually. Each row is processed independently, and collection names are created when needed.</p>
+  <a class="button" href="/admin/inventory-import" aria-disabled={!data.user.adminMode}>Bulk Import Inventory</a>
+</section>

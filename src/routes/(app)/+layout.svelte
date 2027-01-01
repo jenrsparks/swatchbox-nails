@@ -84,6 +84,7 @@
             <button type="submit" class="chip admin-badge on">Admin: ON</button>
           </form>
           <a href="/admin">Admin &amp; Users</a>
+          <a href="/admin/inventory-import">Bulk Import Inventory</a>
           <a href="/admin/logs">Operational Logs</a>
         {:else}
           <button type="button" class="chip admin-badge" onclick={() => { adminPromptError = ''; adminPromptOpen = true; }}>
@@ -143,6 +144,7 @@
                 <button type="submit" class="chip admin-badge on" >Admin: ON</button>
               </form>
               <a href="/admin">Admin &amp; Users</a>
+              <a href="/admin/inventory-import">Bulk Import Inventory</a>
               <a href="/admin/logs">Operational Logs</a>
             {:else}
               <button type="button" class="chip admin-badge" onclick={() => { adminPromptError = ''; adminPromptOpen = true; }}>

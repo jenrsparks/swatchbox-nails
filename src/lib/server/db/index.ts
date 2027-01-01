@@ -171,6 +171,30 @@ export function getDb(): Database.Database {
       outcome TEXT NOT NULL,
       message TEXT NOT NULL DEFAULT ''
     );
+    CREATE TABLE IF NOT EXISTS import_jobs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      filename TEXT NOT NULL,
+      actor TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('pending', 'running', 'completed', 'failed')),
+      total INTEGER NOT NULL DEFAULT 0,
+      current INTEGER NOT NULL DEFAULT 0,
+      success_count INTEGER NOT NULL DEFAULT 0,
+      warning_count INTEGER NOT NULL DEFAULT 0,
+      error_count INTEGER NOT NULL DEFAULT 0,
+      log_error TEXT NOT NULL DEFAULT '',
+      started_at TEXT,
+      completed_at TEXT,
+      error_message TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS import_job_rows (
+      job_id INTEGER NOT NULL REFERENCES import_jobs(id) ON DELETE CASCADE,
+      row_number INTEGER NOT NULL,
+      payload_json TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('pending', 'success', 'warning', 'error')),
+      message TEXT NOT NULL DEFAULT '',
+      PRIMARY KEY(job_id, row_number)
+    );
+    CREATE INDEX IF NOT EXISTS import_job_rows_status ON import_job_rows(job_id, status);
   `);
 
   let polishColumns = connection.prepare('PRAGMA table_info(polishes)').all() as { name: string }[];
