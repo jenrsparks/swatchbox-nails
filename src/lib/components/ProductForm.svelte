@@ -32,9 +32,28 @@
 {#if message}<p class="banner danger" role="alert">{message}</p>{/if}
 
 <section class="form-page">
-  <h1>{selected ? `Edit ${singular} #${selected.id}` : `Add ${singular}`}</h1>
+  <h1>{selected ? `Edit ${singular}` : `Add ${singular}`}</h1>
+
   <form method="POST" action="?/saveProduct" class="panel form-stack">
-    {#if selected}<input type="hidden" name="id" value={selected.id} />{/if}
+
+      {#if selected?.designations.needsReview}
+        <div class="card preset-tonal-warning w-full text-center">
+          <header>
+            <strong>Needs Review</strong>
+          </header>
+          <article>
+            <p class="muted italic pl-18 pr-18">This {singular.toLowerCase()} is flagged for review. Once you have updated all appropriate fields, choose the 'Save & Mark Reviewed' button; this banner will go away.</p>
+            <strong>Legacy Classifications:</strong>
+            <div>
+              {#each selected.legacyDesignations as legacy}
+              <span class="badge preset-tonal mr-3 ml-3 mb-4">{legacy.category}: {legacy.name}</span>
+              {:else}<p>No legacy classifications recorded.</p>{/each}
+            </div>
+          </article>
+        </div>
+      {/if}
+
+      {#if selected}<input type="hidden" name="id" value={selected.id} />{/if}
     <div class="form-grid">
       <label>Type *
         <select required name="type" bind:value={formType}>
@@ -55,6 +74,7 @@
           {#each taxonomy.brands as brand}<option value={String(brand.id)}>{brand.name}</option>{/each}
         </select>
       </label>
+      <label>{shortName} Name * <input required name="name" bind:value={formName} maxlength="200" /></label>
       <label>Product Line
         <select name="productLineId" bind:value={formProductLineId}>
           <option value="">None</option>
@@ -63,10 +83,9 @@
           {/each}
         </select>
       </label>
-      <label>New Product Line (optional)
+      <!-- <label>New Product Line (optional)
         <input name="newProductLineName" maxlength="200" placeholder="Create under selected brand" />
-      </label>
-      <label>{shortName} Name * <input required name="name" bind:value={formName} maxlength="200" /></label>
+      </label> -->
       <label>Inventory ID <input name="inventoryId" value={selected?.inventoryId ?? ''} maxlength="100" /></label>
       <label>Product URL <input type="url" name="productUrl" value={selected?.productUrl ?? ''} maxlength="2048" placeholder="https://..." /></label>
     </div>
@@ -100,24 +119,16 @@
           </fieldset>
         {/each}
       {/if}
-      {#if selected?.designations.needsReview}
-        <div>
-          <strong>Legacy classifications (read-only)</strong>
-          {#each selected.legacyDesignations as legacy}
-            <span class="badge preset-tonal">{legacy.category}: {legacy.name}</span>
-          {:else}<p>No legacy classifications recorded.</p>{/each}
-        </div>
-      {/if}
     {/if}
     <label>Shared Notes <textarea name="notes" rows="4">{selected?.notes ?? ''}</textarea></label>
     <div class="button-row">
-      <a class="button" href={selected ? productPath(selected) : sections[type].path}>Cancel</a>
-      <button class="button primary" type="submit">{selected ? 'Save Changes' : `Save ${shortName}`}</button>
+      <a class="button btn" href={selected ? productPath(selected) : sections[type].path}>Cancel</a>
+      <button class="button btn preset-filled-primary-300-700" type="submit">{selected ? 'Save Changes' : `Save ${shortName}`}</button>
       {#if selected && formType === 'polish' && !selected.designations.legacyPending}
         {#if selected.designations.needsReview}
-          <button class="button" type="submit" name="reviewAction" value="reviewed">Save and Mark Reviewed</button>
-        {:else}
-          <button class="button" type="submit" name="reviewAction" value="reopen">Save and Mark Needs Review</button>
+          <button class="button btn preset-filled-success-200-800" type="submit" name="reviewAction" value="reviewed">Save & Mark Reviewed</button>
+        <!-- {:else}
+          <button class="button btn preset-filled-warning-200-800" type="submit" name="reviewAction" value="reopen">Mark 'Needs Review'</button> -->
         {/if}
       {/if}
     </div>
