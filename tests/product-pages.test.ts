@@ -28,13 +28,38 @@ function setup() {
   return { db, cookies, topCoat };
 }
 
-function request(fields: Record<string, string>) {
+function request(fields: Record<string, string | string[]>) {
   const body = new FormData();
-  for (const [key, value] of Object.entries({ brandId: '1', name: 'Gloss', ...fields })) body.set(key, value);
+  for (const [key, value] of Object.entries({ brandId: '1', name: 'Gloss', ...fields })) {
+    if (Array.isArray(value)) {
+      for (const item of value) body.append(key, item);
+    } else {
+      body.set(key, value);
+    }
+  }
   return new Request('http://localhost', { method: 'POST', body });
 }
 
 describe('polish and nail care pages', () => {
+  it('saves and removes submitted color tags', async () => {
+    const { db, cookies } = setup();
+    await expect(newActions.saveProduct({ cookies, request: request({ type: 'polish', color: ['red', 'blue'] }) }))
+      .rejects.toMatchObject({ location: '/polishes/1' });
+
+    const tags = () => db.prepare(`
+      SELECT tags.name
+      FROM polish_tags
+      JOIN tags ON tags.id = polish_tags.tag_id
+      WHERE polish_tags.polish_id = 1 AND tags.category = 'color'
+      ORDER BY tags.name
+    `).all().map((row) => (row as { name: string }).name);
+    expect(tags()).toEqual(['blue', 'red']);
+
+    await expect(editActions.saveProduct({ cookies, request: request({ id: '1', type: 'polish', color: ['green'] }) }))
+      .rejects.toMatchObject({ location: '/polishes/1' });
+    expect(tags()).toEqual(['green']);
+  });
+
   it('preserves designations across type changes and explicitly tracks review', async () => {
     const { db, cookies, topCoat } = setup();
     await expect(newActions.saveProduct({ cookies, request: request({ type: 'polish', magnetic: 'true', inclusion: 'shimmer', opacity: 'opaque', effects: 'thermal' }) }))
