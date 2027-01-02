@@ -183,6 +183,7 @@
 
   <fieldset class="fieldset space-y-2">
     <legend class="legend">Visual Characteristics</legend>
+    
     <MultiCombobox
       items={taxonomy.tags.filter((tag) => tag.category === "color").map((tag) => ({ label: tag.name, value: tag.name }))}
       value={selected?.tags.color ?? []}
@@ -235,7 +236,7 @@
     </fieldset>
     <label class="label">
       <span class="label-text">Product Notes</span>
-      <textarea name="notes" rows="4">
+      <textarea class="textarea" name="notes" rows="4">
         {selected?.notes ?? ""}
       </textarea>
     </label>

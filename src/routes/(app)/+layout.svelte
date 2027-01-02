@@ -27,7 +27,7 @@
     adminPromptSaving = true;
     adminPromptError = '';
     try {
-      const response = await fetch('/?/enableAdmin', {
+      const response = await fetch('?/enableAdmin', {
         method: 'POST',
         headers: { accept: 'application/json', 'x-sveltekit-action': 'true' },
         body: new FormData(form)
@@ -80,7 +80,7 @@
       {#if data.user.role === 'admin'}
         <div class="sidebar-facets"></div>
         {#if data.user.adminMode}
-          <form method="POST" action="/?/disableAdmin">
+          <form method="POST" action="?/disableAdmin">
             <button type="submit" class="chip admin-badge on">Admin: ON</button>
           </form>
           <a href="/admin">User Administration</a>
@@ -141,7 +141,7 @@
           {#if data.user.role === 'admin'}
             <div class="sidebar-facets"></div>
             {#if data.user.adminMode}
-              <form method="POST" action="/?/disableAdmin">
+              <form method="POST" action="?/disableAdmin">
                 <button type="submit" class="chip admin-badge on" >Admin: ON</button>
               </form>
               <a href="/admin">User Administration</a>
@@ -176,7 +176,7 @@
       {#if data.user.adminMode}
         <div class="admin-banner">
           <span><strong>ADMIN MODE ON</strong> — Account actions unlocked for this session.</span>
-          <form method="POST" action="/?/disableAdmin">
+          <form method="POST" action="?/disableAdmin">
             <button class="quiet" type="submit">Turn Off</button>
           </form>
         </div>
