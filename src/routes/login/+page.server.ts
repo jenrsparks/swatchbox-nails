@@ -6,16 +6,21 @@ import { createSession, verifyPassword } from '$lib/server/auth';
 import { writeCompletion } from '$lib/server/logging';
 import { currentUser } from '$lib/server/request-auth';
 
-export const load: PageServerLoad = async ({ cookies }) => {
-  if (currentUser(cookies)) redirect(303, '/');
+export const load: PageServerLoad = async ({ cookies, url }) => {
+  const next = url.searchParams.get('next');
+  const safeNext = next?.startsWith('/') && !next.startsWith('//') ? next : '/';
+  if (currentUser(cookies)) redirect(303, safeNext);
   await writeCompletion({
     actor: 'unauthenticated', action: 'auth.login_page', code: 'LOGIN_PAGE_VIEW', outcome: 'success'
   });
-  return { hasAccounts: (getDb().prepare('SELECT COUNT(*) AS count FROM users').get() as { count: number }).count > 0 };
+  return {
+    hasAccounts: (getDb().prepare('SELECT COUNT(*) AS count FROM users').get() as { count: number }).count > 0,
+    next: safeNext
+  };
 };
 
 export const actions: Actions = {
-  login: async ({ request, cookies, getClientAddress }) => {
+  login: async ({ request, cookies, getClientAddress, url }) => {
     const form = await request.formData();
     const username = String(form.get('username') ?? '').trim();
     const password = String(form.get('password') ?? '');
@@ -43,7 +48,8 @@ export const actions: Actions = {
     cookies.set('swatchbox_session', session.token, {
       path: '/', httpOnly: true, sameSite: 'lax', secure: false, maxAge: 30 * 24 * 60 * 60
     });
-    redirect(303, '/');
+    const next = url.searchParams.get('next');
+    redirect(303, next?.startsWith('/') && !next.startsWith('//') ? next : '/');
   },
   logout: async ({ cookies }) => {
     const user = currentUser(cookies);

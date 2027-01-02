@@ -6,6 +6,8 @@ import type { Cookies } from '@sveltejs/kit';
 import { createSession, setAdminMode } from '../src/lib/server/auth';
 import { closeDb, getDb } from '../src/lib/server/db';
 import { actions } from '../src/routes/(app)/taxonomy/+page.server';
+import { load as taxonomyLoad } from '../src/routes/(app)/taxonomy/+page.server';
+import { load as adminLayoutLoad } from '../src/routes/(app)/admin/+layout.server';
 
 let dataDir = '';
 
@@ -39,4 +41,26 @@ it('requires admin mode and prevents duplicate, reserved, and in-use choices', a
     SELECT 1, id FROM designation_choices WHERE name = 'shimmer'`).run();
   const shimmer = (db.prepare("SELECT id FROM designation_choices WHERE name = 'shimmer'").get() as { id: number }).id;
   expect(await remove(event({ id: String(shimmer) }) as never)).toMatchObject({ status: 400 });
+});
+
+it('returns access denied instead of redirecting users who have admin mode off', async () => {
+  dataDir = mkdtempSync(join(tmpdir(), 'swatchbox-admin-access-'));
+  process.env.DATA_DIR = dataDir;
+  const db = getDb();
+  db.prepare("INSERT INTO users(username, password_hash, role) VALUES ('Admin', 'unused', 'admin')").run();
+  const session = createSession(1);
+  const cookies = { get: () => session.token, set: () => {}, delete: () => {} } as unknown as Cookies;
+  const url = new URL('http://localhost/admin/taxonomy');
+
+  expect(() => adminLayoutLoad({ cookies, url } as never)).toThrow();
+  try {
+    adminLayoutLoad({ cookies, url } as never);
+  } catch (cause) {
+    expect(cause).toMatchObject({ status: 403 });
+  }
+  try {
+    taxonomyLoad({ cookies, url: new URL('http://localhost/taxonomy') } as never);
+  } catch (cause) {
+    expect(cause).toMatchObject({ status: 403 });
+  }
 });
