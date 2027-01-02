@@ -27,7 +27,7 @@
     adminPromptSaving = true;
     adminPromptError = '';
     try {
-      const response = await fetch('?/enableAdmin', {
+      const response = await fetch('/admin-mode', {
         method: 'POST',
         headers: { accept: 'application/json', 'x-sveltekit-action': 'true' },
         body: new FormData(form)
@@ -80,7 +80,8 @@
       {#if data.user.role === 'admin'}
         <div class="sidebar-facets"></div>
         {#if data.user.adminMode}
-          <form method="POST" action="?/disableAdmin">
+          <form method="POST" action="/admin-mode">
+            <input type="hidden" name="action" value="disable" />
             <button type="submit" class="chip admin-badge on">Admin: ON</button>
           </form>
           <a href="/admin">User Administration</a>
@@ -141,7 +142,8 @@
           {#if data.user.role === 'admin'}
             <div class="sidebar-facets"></div>
             {#if data.user.adminMode}
-              <form method="POST" action="?/disableAdmin">
+              <form method="POST" action="/admin-mode">
+                <input type="hidden" name="action" value="disable" />
                 <button type="submit" class="chip admin-badge on" >Admin: ON</button>
               </form>
               <a href="/admin">User Administration</a>
@@ -176,7 +178,8 @@
       {#if data.user.adminMode}
         <div class="admin-banner">
           <span><strong>ADMIN MODE ON</strong> — Account actions unlocked for this session.</span>
-          <form method="POST" action="?/disableAdmin">
+          <form method="POST" action="/admin-mode">
+            <input type="hidden" name="action" value="disable" />
             <button class="quiet" type="submit">Turn Off</button>
           </form>
         </div>
@@ -197,6 +200,7 @@
         </Dialog.Description>
         {#if adminPromptError}<p class="banner danger" role="alert">{adminPromptError}</p>{/if}
         <form onsubmit={enableAdmin}>
+          <input type="hidden" name="action" value="enable" />
           <label>
             Password
             <input type="password" name="password" autocomplete="current-password" required />
