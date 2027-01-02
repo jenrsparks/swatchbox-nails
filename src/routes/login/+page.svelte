@@ -37,7 +37,7 @@
     {#if !data.hasAccounts}
       <p class="banner warning">No administrator account exists yet. Run <code>npm run admin -- bootstrap</code> on the server to create one.</p>
     {/if}
-    <form method="POST" action="?/login">
+    <form method="POST" action={`?/login${data.next !== '/' ? `&next=${encodeURIComponent(data.next)}` : ''}`}>
       <label for="username">Username</label>
       <input id="username" name="username" autocomplete="username" required />
       <label for="password">Password</label>

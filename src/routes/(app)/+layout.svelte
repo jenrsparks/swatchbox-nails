@@ -76,7 +76,6 @@
       <a href="/nail-care">Nail Care Products</a>
       <a href="/collections">Collections</a>
       <a href="/brands">Brands</a>
-      <a href="/taxonomy">Tags &amp; Types</a>
       {#if data.user.role === 'admin'}
         <div class="sidebar-facets"></div>
         {#if data.user.adminMode}
@@ -88,6 +87,7 @@
           <a href="/admin/inventory-import">Bulk Import</a>
           <a href="/admin/logs">Operational Logs</a>
           <a href="/admin/backups">Backup &amp; Restore</a>
+          <a href="/admin/taxonomy">Tags &amp; Types</a>
         {:else}
           <button type="button" class="chip admin-badge" onclick={() => { adminPromptError = ''; adminPromptOpen = true; }}>
             Admin: OFF
@@ -137,7 +137,6 @@
           <a href="/nail-care" onclick={() => (drawerOpen = false)}>Nail Care Products</a>
           <a href="/collections" onclick={() => (drawerOpen = false)}>Collections</a>
           <a href="/brands" onclick={() => (drawerOpen = false)}>Brands</a>
-          <a href="/taxonomy" onclick={() => (drawerOpen = false)}>Tags &amp; Types</a>
 
           {#if data.user.role === 'admin'}
             <div class="sidebar-facets"></div>
@@ -147,6 +146,7 @@
                 <button type="submit" class="chip admin-badge on" >Admin: ON</button>
               </form>
               <a href="/admin">User Administration</a>
+              <a href="/admin/taxonomy">Tags &amp; Types</a>
               <a href="/admin/inventory-import">Bulk Import</a>
               <a href="/admin/logs">Operational Logs</a>
               <a href="/admin/backups">Backup &amp; Restore</a>
