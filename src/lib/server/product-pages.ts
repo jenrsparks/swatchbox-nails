@@ -29,7 +29,6 @@ export function listLoad(type: ProductType) {
       noInclusions: type === 'polish' && url.searchParams.get('inclusionEmpty') === '1',
       noOpacity: type === 'polish' && url.searchParams.get('opacityEmpty') === '1',
       noEffects: type === 'polish' && url.searchParams.get('effectEmpty') === '1',
-      magnetic: type === 'polish' ? url.searchParams.getAll('magnetic') : [],
       review: type === 'polish' ? url.searchParams.getAll('review') : [],
       sort: url.searchParams.get('sort') ?? 'name'
     } satisfies CatalogFilter;

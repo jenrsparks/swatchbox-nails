@@ -49,7 +49,6 @@
     ...(data.type === 'nail_care' ? [menu('careType', 'Nail Care Type', data.options.careTypes, data.filters.careTypes)] : []),
     menu('color', 'Color', data.options.colors, data.filters.colors),
     ...(data.type === 'polish' ? [
-      menu('magnetic', 'Magnetic', ['true', 'false'], data.filters.magnetic),
       menu('inclusion', 'Inclusion', data.options.inclusions, data.filters.inclusions, data.filters.noInclusions),
       menu('opacity', 'Opacity', data.options.opacities, data.filters.opacities, data.filters.noOpacity),
       menu('effect', 'Effect', data.options.effects, data.filters.effects, data.filters.noEffects),

@@ -197,15 +197,6 @@
 
       <span class="flex w-full">
         <label class="label">
-          <span class="label-text">Magnetic</span>
-          <select class="select" name="magnetic">
-            <option value="" selected={!selected}>Unspecified</option>
-            <option value="true" selected={selected?.designations.magnetic === true}>Yes</option>
-            <option value="false" selected={selected?.designations.magnetic === false}>No</option>
-          </select>
-        </label>
-
-        <label class="label">
           <span class="label-text">Opacity</span>
           <select class="select" name="opacity">
             <option value="">Unspecified</option>
@@ -232,7 +223,7 @@
         <MultiCombobox
           items={taxonomy.designations.filter((item) => item.category === "effect").map((item) => ({ label: item.name, value: item.name }))}
           value={selected?.designations["effect"] ?? []}
-          name={"effect"}
+          name={"effects"}
           label={"Effects"}
         />
 </span>

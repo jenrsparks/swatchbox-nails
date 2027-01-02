@@ -45,7 +45,7 @@
         {#each items as value}
           <label>
             <input type="checkbox" checked={choices.includes(value)} onchange={(event) => toggle(value, event.currentTarget.checked)} />
-            {category === 'magnetic' && value === 'true' ? 'Yes' : category === 'magnetic' && value === 'false' ? 'No' : category === 'review' && value === 'needed' ? 'Needs review' : value}
+            {category === 'review' && value === 'needed' ? 'Needs review' : value}
           </label>
         {/each}
         {#if !items.length && !emptyChoice}<span class="text-surface-600-400 text-sm">No options yet.</span>{/if}

@@ -127,13 +127,20 @@ function processRow(jobId: number, row: ImportJobRow): 'success' | 'warning' | '
     }
     let designations: DesignationInput | undefined;
     if (format === 2) {
-      if (type === 'nail_care' && ['magnetic', 'inclusion_types', 'opacity', 'effects'].some((key) => payload[key]?.trim())) {
+      if (type === 'nail_care' && ['inclusion_types', 'opacity', 'effects'].some((key) => payload[key]?.trim())) {
         throw new Error('Polish designation fields must be blank for nail care products.');
       }
       const opacity = splitTags(payload.opacity ?? '');
       if (opacity.length > 1) throw new Error('opacity must contain at most one choice.');
-      designations = readDesignationValues(db, (payload.magnetic ?? '').trim().toLowerCase(), opacity[0] ?? '',
+      designations = readDesignationValues(db, opacity[0] ?? '',
         splitTags(payload.inclusion_types ?? ''), splitTags(payload.effects ?? ''));
+      if ((payload.magnetic ?? '').trim().toLowerCase() === 'true') {
+        const magnetic = db.prepare("SELECT id FROM designation_choices WHERE category = 'effect' AND name = 'magnetic' COLLATE NOCASE")
+          .get() as { id: number } | undefined;
+        if (magnetic) designations.choiceIds = [...new Set([...designations.choiceIds, magnetic.id])];
+      } else if ((payload.magnetic ?? '').trim() && !['false'].includes((payload.magnetic ?? '').trim().toLowerCase())) {
+        throw new Error('Magnetic must be true or false.');
+      }
     }
 
     const duplicate = db.prepare(`

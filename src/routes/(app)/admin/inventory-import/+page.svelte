@@ -42,7 +42,6 @@
 				<tr><td><code>collection</code></td><td>No</td><td>Existing or new collection name</td></tr>
 				<tr><td><code>product_line</code></td><td>No</td><td>Existing or new line name under the row's brand</td></tr>
 				<tr><td><code>color</code></td><td>No</td><td>Existing color tags, separated by <code>|</code></td></tr>
-				<tr><td><code>magnetic</code></td><td>No</td><td><code>true</code> or <code>false</code>; blank means false</td></tr>
 				<tr><td><code>inclusion_types</code></td><td>No</td><td>Existing inclusion choices, separated by <code>|</code></td></tr>
 				<tr><td><code>opacity</code></td><td>No</td><td>One existing opacity choice</td></tr>
 				<tr><td><code>effects</code></td><td>No</td><td>Existing effect choices, separated by <code>|</code></td></tr>

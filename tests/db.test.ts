@@ -51,6 +51,8 @@ describe('persistent catalog and identity data', () => {
     expect(getTaxonomy().nailCareTypes.map((type) => type.name))
       .toEqual(['base coat', 'ridge filler', 'strengthener', 'top coat']);
     expect(getTaxonomy().tags.filter((tag) => tag.category === 'color')).toHaveLength(13);
+    expect(getTaxonomy().designations.filter((choice) => choice.category === 'effect').map((choice) => choice.name).sort())
+      .toEqual(['glow in the dark', 'holographic', 'iridescent', 'magnetic', 'pearlescent', 'solar', 'thermal'].sort());
     expect(() => db.prepare('INSERT INTO brands(name) VALUES (?)').run('EXAMPLE')).toThrow();
   });
 

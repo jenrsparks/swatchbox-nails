@@ -102,7 +102,7 @@ describe('shared polish search and filters', () => {
     expect(getPolishes(1, { effects: ['thermal'], noInclusions: true }).map((row) => row.name)).toEqual(['Blue Thermal', 'Red Thermal']);
     expect(getPolishes(1, { inclusions: ['glitter'], noInclusions: true }).map((row) => row.name))
       .toEqual(['Berry', 'Blue Thermal', 'Red Thermal']);
-    expect(getPolishes(1, { magnetic: ['true'] })).toEqual([]);
+    expect(getPolishes(1, { effects: ['magnetic'] }).map((row) => row.name)).toEqual([]);
     expect(getPolishes(1, { noOpacity: true })).toHaveLength(3);
     expect(getPolishes(1, { search: 'SET-02' }).map((row) => row.name)).toEqual(['Blue Thermal']);
     expect(getPolishes(1).find((row) => row.name === 'Blue Thermal')?.inventoryId).toBe('set-02');

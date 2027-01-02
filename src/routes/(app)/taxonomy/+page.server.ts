@@ -70,7 +70,7 @@ export const actions: Actions = {
     const form = await request.formData();
     const category = String(form.get('category') ?? '');
     const name = String(form.get('name') ?? '').trim();
-    if (!['inclusion', 'opacity', 'effect'].includes(category) || !name || name.toLocaleLowerCase() === 'magnetic') {
+    if (!['inclusion', 'opacity', 'effect'].includes(category) || !name) {
       return fail(400, { message: 'Choose a category and a valid, non-reserved name.' });
     }
     if (designationNameExists(getDb(), name)) return fail(400, { message: 'That designation name already exists.' });
@@ -84,7 +84,7 @@ export const actions: Actions = {
     requireAdmin(user);
     const form = await request.formData();
     const name = String(form.get('name') ?? '').trim();
-    if (!name || name.toLocaleLowerCase() === 'magnetic') return fail(400, { message: 'Choose a valid, non-reserved name.' });
+    if (!name) return fail(400, { message: 'Choose a valid name.' });
     if (designationNameExists(getDb(), name, Number(form.get('id')))) return fail(400, { message: 'That designation name already exists.' });
     try {
       const result = getDb().prepare('UPDATE designation_choices SET name = ? WHERE id = ?').run(name, Number(form.get('id')));

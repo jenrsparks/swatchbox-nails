@@ -14,7 +14,6 @@ export type CatalogFilter = {
   noInclusions?: boolean;
   noOpacity?: boolean;
   noEffects?: boolean;
-  magnetic?: string[];
   review?: string[];
   sort?: string;
 };
@@ -33,7 +32,7 @@ export interface PolishCatalogEntry {
   nailCareType: string | null;
   myRating: number | null;
   tags: { color: string[]; finish: string[]; effect: string[] };
-  designations: { magnetic: boolean; inclusion: string[]; opacity: string | null; effect: string[]; needsReview: boolean; legacyPending: boolean };
+  designations: { inclusion: string[]; opacity: string | null; effect: string[]; needsReview: boolean; legacyPending: boolean };
   legacyDesignations: { category: string; name: string }[];
   ratings: { userId: number; username: string; value: number; active: boolean }[];
   photos: { id: number; label: string; cover: boolean; url: string }[];
@@ -151,11 +150,6 @@ export function getPolishes(userId: number, filter: CatalogFilter = {}) {
     if (includeEmpty) alternatives.push(empty);
     clauses.push(`(${alternatives.join(' OR ')})`);
   }
-  const magnetic = normalizedNames(filter.magnetic).filter((value) => value === 'true' || value === 'false');
-  if (magnetic.length === 1) {
-    clauses.push(`COALESCE((SELECT magnetic FROM polish_designation_state WHERE polish_id = p.id), 0) = ?`);
-    params.push(Number(magnetic[0] === 'true'));
-  }
   if (filter.review?.includes('needed')) {
     clauses.push('EXISTS (SELECT 1 FROM polish_designation_state WHERE polish_id = p.id AND needs_review = 1)');
   }
@@ -194,9 +188,9 @@ export function getPolishes(userId: number, filter: CatalogFilter = {}) {
     .all() as { id: number; polish_id: number; label: string; is_cover: number }[];
   const ownNotes = db.prepare('SELECT polish_id, note FROM personal_notes WHERE user_id = ?')
     .all(userId) as { polish_id: number; note: string }[];
-  const states = db.prepare(`SELECT s.polish_id, s.magnetic, s.needs_review, s.legacy_pending, c.name AS opacity
+  const states = db.prepare(`SELECT s.polish_id, s.needs_review, s.legacy_pending, c.name AS opacity
     FROM polish_designation_state s LEFT JOIN designation_choices c ON c.id = s.opacity_id`).all() as
-    { polish_id: number; magnetic: number; needs_review: number; legacy_pending: number; opacity: string | null }[];
+    { polish_id: number; needs_review: number; legacy_pending: number; opacity: string | null }[];
   const choices = db.prepare(`SELECT pd.polish_id, c.category, c.name FROM polish_designations pd
     JOIN designation_choices c ON c.id = pd.choice_id`).all() as { polish_id: number; category: string; name: string }[];
   const legacy = db.prepare('SELECT polish_id, category, name FROM legacy_designations ORDER BY category, name COLLATE NOCASE')
@@ -211,7 +205,7 @@ export function getPolishes(userId: number, filter: CatalogFilter = {}) {
       ...polish,
       tags,
       designations: {
-        magnetic: Boolean(state?.magnetic), opacity: state?.opacity ?? null,
+        opacity: state?.opacity ?? null,
         inclusion: choices.filter((item) => item.polish_id === id && item.category === 'inclusion').map((item) => item.name),
         effect: choices.filter((item) => item.polish_id === id && item.category === 'effect').map((item) => item.name),
         needsReview: Boolean(state?.needs_review), legacyPending: Boolean(state?.legacy_pending)

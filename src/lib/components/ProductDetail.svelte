@@ -124,7 +124,6 @@
     </div>
     {#if selected.type === 'polish'}
       <div class="mb-6">
-        <p><strong>Magnetic:</strong> {selected.designations.magnetic ? 'Yes' : 'No'}</p>
         <p><strong>Inclusion types:</strong> {selected.designations.inclusion.join(', ') || '—'}</p>
         <p><strong>Opacity:</strong> {selected.designations.opacity ?? '—'}</p>
         <p><strong>Effects:</strong> {selected.designations.effect.join(', ') || '—'}</p>

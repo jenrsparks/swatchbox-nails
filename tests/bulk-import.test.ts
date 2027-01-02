@@ -55,34 +55,50 @@ describe('bulk inventory CSV import', () => {
     ]);
     expect(() => parseCsv('name,brand\nBerry,Example')).toThrow('Missing required CSV header: type.');
     expect(() => parseCsv('name,brand,type,effect\nBerry,Example,polish,glitter')).toThrow('Unknown CSV header: effect.');
+    expect(() => parseCsv('name,brand,type,magnetic\nBerry,Example,polish,true')).toThrow('Unknown CSV header: magnetic.');
   });
 
   it('validates new fields and resumes legacy jobs without losing their classifications', async () => {
     const db = setup();
     const rows = parseCsv([
-      'name,brand,type,nail_care_type,magnetic,inclusion_types,opacity,effects',
-      'New,Example,polish,,true,glitter,translucent,thermal',
-      'Bad,Example,polish,,maybe,,,',
-      'Care,Example,nail_care,top coat,false,,,'
+      'name,brand,type,nail_care_type,inclusion_types,opacity,effects',
+      'New,Example,polish,,glitter,translucent,magnetic|thermal',
+      'Bad,Example,polish,,glitter,opaque|translucent,',
+      'Care,Example,nail_care,top coat,,,thermal'
     ].join('\n')).rows;
     const jobId = createImportJob('new.csv', 'Jen', rows);
     startImportJob(jobId);
     const job = await waitForJob(jobId);
     expect(job.success_count).toBe(1);
     expect(job.error_count).toBe(2);
-    expect(getImportJobRows(jobId)[1].message).toContain('Magnetic must be true or false');
+    expect(getImportJobRows(jobId)[1].message).toContain('opacity must contain at most one');
     expect(getImportJobRows(jobId)[2].message).toContain('must be blank');
-    expect(db.prepare(`SELECT s.magnetic, c.name AS opacity, s.needs_review FROM polish_designation_state s
+    expect(db.prepare(`SELECT c.name AS opacity, s.needs_review FROM polish_designation_state s
       JOIN polishes p ON p.id = s.polish_id JOIN designation_choices c ON c.id = s.opacity_id WHERE p.name = 'New'`).get())
-      .toEqual({ magnetic: 1, opacity: 'translucent', needs_review: 0 });
+      .toEqual({ opacity: 'translucent', needs_review: 0 });
+    expect(db.prepare(`SELECT c.name FROM polish_designations pd JOIN polishes p ON p.id = pd.polish_id
+      JOIN designation_choices c ON c.id = pd.choice_id WHERE p.name = 'New' AND c.category = 'effect' ORDER BY c.name`).all())
+      .toEqual([{ name: 'magnetic' }, { name: 'thermal' }]);
+
+    const queued = createImportJob('queued-format-2.csv', 'Jen', [
+      { name: 'Queued', brand: 'Example', type: 'polish', magnetic: 'true', effects: 'thermal' }
+    ]);
+    startImportJob(queued);
+    expect((await waitForJob(queued)).success_count).toBe(1);
+    expect(db.prepare(`SELECT c.name FROM polish_designations pd JOIN polishes p ON p.id = pd.polish_id
+      JOIN designation_choices c ON c.id = pd.choice_id WHERE p.name = 'Queued' AND c.category = 'effect' ORDER BY c.name`).all())
+      .toEqual([{ name: 'magnetic' }, { name: 'thermal' }]);
 
     const legacy = createImportJob('legacy.csv', 'Jen', [{ name: 'Old', brand: 'Example', type: 'polish', finish: 'jelly', effect: 'magnetic|shimmer' }]);
     db.prepare('UPDATE import_jobs SET format_version = 1 WHERE id = ?').run(legacy);
     startImportJob(legacy);
     expect((await waitForJob(legacy)).success_count).toBe(1);
-    expect(db.prepare(`SELECT s.magnetic, c.name AS opacity, s.needs_review FROM polish_designation_state s
+    expect(db.prepare(`SELECT c.name AS opacity, s.needs_review FROM polish_designation_state s
       JOIN polishes p ON p.id = s.polish_id JOIN designation_choices c ON c.id = s.opacity_id WHERE p.name = 'Old'`).get())
-      .toEqual({ magnetic: 1, opacity: 'translucent', needs_review: 1 });
+      .toEqual({ opacity: 'translucent', needs_review: 1 });
+    expect(db.prepare(`SELECT c.name FROM polish_designations pd JOIN polishes p ON p.id = pd.polish_id
+      JOIN designation_choices c ON c.id = pd.choice_id WHERE p.name = 'Old' AND c.category = 'effect'`).get())
+      .toEqual({ name: 'magnetic' });
     expect(db.prepare(`SELECT name FROM legacy_designations WHERE polish_id = (SELECT id FROM polishes WHERE name = 'Old') ORDER BY name`).all())
       .toEqual([{ name: 'jelly' }, { name: 'magnetic' }, { name: 'shimmer' }]);
   });
