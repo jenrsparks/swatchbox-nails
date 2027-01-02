@@ -1,14 +1,13 @@
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { migrateDesignations } from './designations';
 
 let connection: Database.Database | undefined;
 
 const initialNailCareTypes = ['top coat', 'base coat', 'strengthener', 'ridge filler'];
 const initialTags = {
-  color: ['black', 'white', 'gray', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'brown', 'nude', 'clear'],
-  finish: ['glossy', 'matte', 'satin'],
-  effect: ['glitter', 'shimmer', 'holographic', 'iridescent', 'glow-in-the-dark', 'thermal', 'magnetic']
+  color: ['black', 'white', 'gray', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'brown', 'nude', 'clear']
 };
 
 const polishTableSql = (table: string) => `
@@ -223,6 +222,13 @@ export function getDb(): Database.Database {
   connection.exec('DROP INDEX IF EXISTS sets_name');
 
   if (tableNames.has('product_types')) migrateProductTypes(connection);
+  try {
+    migrateDesignations(connection, tableNames.has('polishes'));
+  } catch (error) {
+    connection.close();
+    connection = undefined;
+    throw error;
+  }
 
   // Seeded once, so renamed or deleted types are not recreated.
   const seedNailCareTypes = !tableNames.has('nail_care_types') && !tableNames.has('product_types');

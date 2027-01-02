@@ -55,7 +55,7 @@
 <div class="collection-typeahead">
   <input type="hidden" name="collectionId" value={selected ?? ''} />
   <input
-    class="tag-typeahead"
+    class="input tag-typeahead"
     type="text"
     value={query || selectedName}
     placeholder="Choose a collection"
@@ -76,7 +76,7 @@
     onkeydown={handleKeydown}
   />
   {#if selected !== null}
-    <button type="button" class="tag-remove" aria-label={`Clear ${selectedName}`} onclick={clear}>×</button>
+    <button type="button" class="btn tag-remove" aria-label={`Clear ${selectedName}`} onclick={clear}>×</button>
   {/if}
   {#if open && candidates.length}
     <div id="collection-options" class="tag-options" role="listbox" tabindex="-1">

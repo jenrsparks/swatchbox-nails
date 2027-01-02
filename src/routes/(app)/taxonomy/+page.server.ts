@@ -1,13 +1,14 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { getTaxonomy } from '$lib/server/catalog';
-import { requireUser } from '$lib/server/request-auth';
+import { requireAdmin, requireUser } from '$lib/server/request-auth';
 import { getDb } from '$lib/server/db';
 import { writeCompletion } from '$lib/server/logging';
+import { designationNameExists } from '$lib/server/designations';
 
 export const load: PageServerLoad = ({ cookies }) => {
-  requireUser(cookies);
-  return { taxonomy: getTaxonomy() };
+  const user = requireUser(cookies);
+  return { taxonomy: getTaxonomy(), canManageDesignations: user.adminMode };
 };
 
 export const actions: Actions = {
@@ -42,7 +43,7 @@ export const actions: Actions = {
     const form = await request.formData();
     const category = String(form.get('category') ?? '').trim();
     const name = String(form.get('name') ?? '').trim();
-    if (!['color', 'finish', 'effect'].includes(category) || !name) return fail(400, { message: 'Choose a tag category and name.' });
+    if (category !== 'color' || !name) return fail(400, { message: 'Choose a tag category and name.' });
     try { getDb().prepare('INSERT INTO tags(category, name) VALUES (?, ?)').run(category, name); }
     catch (error) { if (String(error).includes('UNIQUE')) return fail(400, { message: 'That tag already exists in this category.' }); throw error; }
     await writeCompletion({ actor: user.username, action: 'tag.create', code: 'TAG_CREATED', outcome: 'success' });
@@ -61,6 +62,45 @@ export const actions: Actions = {
     const user = requireUser(cookies);
     getDb().prepare('DELETE FROM tags WHERE id = ?').run(Number((await request.formData()).get('id')));
     await writeCompletion({ actor: user.username, action: 'tag.delete', code: 'TAG_DELETED', outcome: 'success' });
+    redirect(303, '/taxonomy');
+  },
+  addDesignation: async ({ request, cookies }) => {
+    const user = requireUser(cookies);
+    requireAdmin(user);
+    const form = await request.formData();
+    const category = String(form.get('category') ?? '');
+    const name = String(form.get('name') ?? '').trim();
+    if (!['inclusion', 'opacity', 'effect'].includes(category) || !name) {
+      return fail(400, { message: 'Choose a category and a valid, non-reserved name.' });
+    }
+    if (designationNameExists(getDb(), name)) return fail(400, { message: 'That designation name already exists.' });
+    try { getDb().prepare('INSERT INTO designation_choices(category, name) VALUES (?, ?)').run(category, name); }
+    catch (error) { if (String(error).includes('UNIQUE')) return fail(400, { message: 'That designation name already exists.' }); throw error; }
+    await writeCompletion({ actor: user.username, action: 'designation.create', code: 'DESIGNATION_CREATED', outcome: 'success' });
+    redirect(303, '/taxonomy');
+  },
+  renameDesignation: async ({ request, cookies }) => {
+    const user = requireUser(cookies);
+    requireAdmin(user);
+    const form = await request.formData();
+    const name = String(form.get('name') ?? '').trim();
+    if (!name) return fail(400, { message: 'Choose a valid name.' });
+    if (designationNameExists(getDb(), name, Number(form.get('id')))) return fail(400, { message: 'That designation name already exists.' });
+    try {
+      const result = getDb().prepare('UPDATE designation_choices SET name = ? WHERE id = ?').run(name, Number(form.get('id')));
+      if (!result.changes) return fail(404, { message: 'Designation not found.' });
+    } catch (error) { if (String(error).includes('UNIQUE')) return fail(400, { message: 'That designation name already exists.' }); throw error; }
+    await writeCompletion({ actor: user.username, action: 'designation.rename', code: 'DESIGNATION_RENAMED', outcome: 'success' });
+    redirect(303, '/taxonomy');
+  },
+  deleteDesignation: async ({ request, cookies }) => {
+    const user = requireUser(cookies);
+    requireAdmin(user);
+    try {
+      const result = getDb().prepare('DELETE FROM designation_choices WHERE id = ?').run(Number((await request.formData()).get('id')));
+      if (!result.changes) return fail(404, { message: 'Designation not found.' });
+    } catch (error) { if (String(error).includes('FOREIGN KEY')) return fail(400, { message: 'Reassign products before removing this designation.' }); throw error; }
+    await writeCompletion({ actor: user.username, action: 'designation.delete', code: 'DESIGNATION_DELETED', outcome: 'success' });
     redirect(303, '/taxonomy');
   }
 };

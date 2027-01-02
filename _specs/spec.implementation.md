@@ -159,7 +159,7 @@ The Docker-managed data volume contains the SQLite database and associated files
 The table maps v1 requirements to plan items and expected implementation evidence. REQ-042 through REQ-051 are deferred and do not generate v1 implementation tasks.
 
 | Requirement | Plan items | Planned evidence |
-|---|---|---|
+| --- | --- | --- |
 | REQ-001 | 2.1, 4.1, 5.1 | `src/hooks.server.ts`, protected image route, `tests/e2e/` |
 | REQ-002 | 1.2, 2.2 | Account migration, `src/lib/server/accounts.ts`, `tests/admin.test.ts` |
 | REQ-003 | 2.2 | Bootstrap and account administration |

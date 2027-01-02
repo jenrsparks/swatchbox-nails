@@ -7,15 +7,19 @@
     label: string;
     items: string[];
     selected: string[];
+    emptyChoice?: boolean;
+    emptySelected?: boolean;
     formId: string;
     onChange: () => void;
   }
 
-  let { category, label, items, selected, formId, onChange }: Props = $props();
+  let { category, label, items, selected, emptyChoice = false, emptySelected = false, formId, onChange }: Props = $props();
   let choices = $state(untrack(() => [...selected]));
+  let includeEmpty = $state(untrack(() => emptySelected));
 
   $effect(() => {
     choices = [...selected];
+    includeEmpty = emptySelected;
   });
 
   function toggle(value: string, checked: boolean) {
@@ -27,10 +31,11 @@
 {#each choices as value}
   <input type="hidden" name={category} {value} form={formId} />
 {/each}
+{#if includeEmpty}<input type="hidden" name={`${category}Empty`} value="1" form={formId} />{/if}
 <Popover>
   <Popover.Trigger class="btn filter-trigger">
     {label}
-    {#if choices.length}<span class="muted filter-count">{choices.length}</span>{/if}
+    {#if choices.length || includeEmpty}<span class="muted filter-count">{choices.length + Number(includeEmpty)}</span>{/if}
     <span aria-hidden="true">▾</span>
   </Popover.Trigger>
   <Portal>
@@ -40,12 +45,14 @@
         {#each items as value}
           <label>
             <input type="checkbox" checked={choices.includes(value)} onchange={(event) => toggle(value, event.currentTarget.checked)} />
-            {value}
+            {category === 'review' && value === 'needed' ? 'Needs review' : value}
           </label>
-        {:else}
-          <span class="text-surface-600-400 text-sm">No options yet.</span>
         {/each}
-        <button class="btn quiet filter-clear" type="button" onclick={() => { choices = []; onChange(); }}>Clear</button>
+        {#if !items.length && !emptyChoice}<span class="text-surface-600-400 text-sm">No options yet.</span>{/if}
+        {#if emptyChoice}
+          <label><input type="checkbox" checked={includeEmpty} onchange={(event) => { includeEmpty = event.currentTarget.checked; onChange(); }} /> None recorded</label>
+        {/if}
+        <button class="btn quiet filter-clear" type="button" onclick={() => { choices = []; includeEmpty = false; onChange(); }}>Clear</button>
       </Popover.Content>
     </Popover.Positioner>
   </Portal>

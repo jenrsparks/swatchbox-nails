@@ -59,6 +59,7 @@
 ### 3.1 In-App Header Bar
 
 Hidden on the **Login** view. Contains:
+
 - **Left:** Hamburger menu button (`☰`, `aria-label="Open Navigation Menu"`, `aria-expanded`) + Swatchbox bottle-mark logo (navigates to Inventory).
 - **Right:**
   - **Theme Toggle pill:** Sun/Moon icon + `Light` / `Dark` label, persisted in `localStorage`.
@@ -72,6 +73,7 @@ Rendered immediately below the header **only** when `adminMode === true`. States
 ### 3.3 Scoped Slide-Out Hamburger Drawer
 
 Positioned `absolute` inside the app container (never escaping the rendered app frame):
+
 - **Desktop (`> 390px`):** `260px` left slide-over panel with dimmed backdrop.
 - **Mobile (`≤ 390px`):** Full-screen takeover (`width: 100%`, `border-right: none`) with a crisp **`×`** close button at the top right.
 - **Links:** Inventory (polishes), Nail Care Products, a section-aware `+ Add Polish` / `+ Add Nail Care Product`, Brands, Tags & Types, divider, Admin & Users, Operational Logs, divider, `Sign Out` (danger-colored).

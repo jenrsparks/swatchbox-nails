@@ -8,6 +8,8 @@ import { getCollectionOptions, getFilterOptions, getPolishes, getTaxonomy, type 
 import { getDb } from './db';
 import { requireAdmin, requireUser } from './request-auth';
 import { writeCompletion } from './logging';
+import { mapLegacyDesignations } from './db/designations';
+import { DesignationValidationError, readDesignationForm, saveDesignationValues } from './designations';
 
 type LoadEvent = { cookies: Cookies; params: Partial<Record<string, string>> };
 type ActionEvent = { cookies: Cookies; request: Request };
@@ -21,8 +23,13 @@ export function listLoad(type: ProductType) {
       productLines: url.searchParams.getAll('productLine'),
       careTypes: type === 'nail_care' ? url.searchParams.getAll('careType') : [],
       colors: url.searchParams.getAll('color'),
-      finishes: url.searchParams.getAll('finish'),
-      effects: url.searchParams.getAll('effect'),
+      inclusions: type === 'polish' ? url.searchParams.getAll('inclusion') : [],
+      opacities: type === 'polish' ? url.searchParams.getAll('opacity') : [],
+      effects: type === 'polish' ? url.searchParams.getAll('effect') : [],
+      noInclusions: type === 'polish' && url.searchParams.get('inclusionEmpty') === '1',
+      noOpacity: type === 'polish' && url.searchParams.get('opacityEmpty') === '1',
+      noEffects: type === 'polish' && url.searchParams.get('effectEmpty') === '1',
+      review: type === 'polish' ? url.searchParams.getAll('review') : [],
       sort: url.searchParams.get('sort') ?? 'name'
     } satisfies CatalogFilter;
     await writeCompletion({ actor: user.username, action: 'app.view', code: 'VIEW_COMPLETE', outcome: 'success' });
@@ -128,14 +135,21 @@ export const newActions = {
   saveProduct: async ({ request, cookies }: ActionEvent) => {
     const user = requireUser(cookies);
     const form = await request.formData();
+    const db = getDb();
+    let values;
+    try { values = readDesignationForm(db, form); }
+    catch (error) { if (error instanceof DesignationValidationError) return fail(400, { message: error.message }); throw error; }
     const { product, message } = readProduct(form);
     if (!product) return fail(400, { message });
-    const db = getDb();
     const duplicate = db.prepare('SELECT id FROM polishes WHERE brand_id = ? AND name = ? COLLATE NOCASE').get(product.brandId, product.name);
-    const result = db.prepare(`INSERT INTO polishes(name, brand_id, product_line_id, type, nail_care_type_id, inventory_id, product_url, notes, collection_id)
-      VALUES (@name, @brandId, @productLineId, @type, @nailCareTypeId, @inventoryId, @productUrl, @notes, @collectionId)`).run(product);
-    const id = Number(result.lastInsertRowid);
-    setTags(id, form);
+    const id = db.transaction(() => {
+      const result = db.prepare(`INSERT INTO polishes(name, brand_id, product_line_id, type, nail_care_type_id, inventory_id, product_url, notes, collection_id)
+        VALUES (@name, @brandId, @productLineId, @type, @nailCareTypeId, @inventoryId, @productUrl, @notes, @collectionId)`).run(product);
+      const id = Number(result.lastInsertRowid);
+      setTags(id, form);
+      if (product.type === 'polish') saveDesignationValues(db, id, values);
+      return id;
+    })();
     await writeCompletion({ actor: user.username, action: 'polish.create', code: duplicate ? 'WARN_DUPLICATE_MATCH' : 'POLISH_SAVED', outcome: duplicate ? 'warning' : 'success' });
     redirect(303, productPath({ id, type: product.type }));
   }
@@ -146,13 +160,28 @@ export const editActions = {
     const user = requireUser(cookies);
     const form = await request.formData();
     const id = Number(form.get('id'));
+    const db = getDb();
+    let values;
+    try { values = readDesignationForm(db, form); }
+    catch (error) { if (error instanceof DesignationValidationError) return fail(400, { message: error.message }); throw error; }
     const { product, message } = readProduct(form);
     if (!product) return fail(400, { message });
-    const result = getDb().prepare(`UPDATE polishes SET name = @name, brand_id = @brandId, product_line_id = @productLineId, type = @type,
-      nail_care_type_id = @nailCareTypeId, inventory_id = @inventoryId, product_url = @productUrl, notes = @notes,
-      collection_id = @collectionId WHERE id = @id`).run({ ...product, id });
-    if (!result.changes) return fail(404, { message: 'Product not found.' });
-    setTags(id, form);
+    const saved = db.transaction(() => {
+      const state = db.prepare('SELECT legacy_pending FROM polish_designation_state WHERE polish_id = ?').get(id) as { legacy_pending: number } | undefined;
+      const result = db.prepare(`UPDATE polishes SET name = @name, brand_id = @brandId, product_line_id = @productLineId, type = @type,
+        nail_care_type_id = @nailCareTypeId, inventory_id = @inventoryId, product_url = @productUrl, notes = @notes,
+        collection_id = @collectionId WHERE id = @id`).run({ ...product, id });
+      if (!result.changes) return false;
+      setTags(id, form);
+      if (product.type === 'polish') {
+        if (state?.legacy_pending) mapLegacyDesignations(db, id);
+        else saveDesignationValues(db, id, values);
+        if (form.get('reviewAction') === 'reviewed' && !state?.legacy_pending) db.prepare('UPDATE polish_designation_state SET needs_review = 0 WHERE polish_id = ?').run(id);
+        if (form.get('reviewAction') === 'reopen') db.prepare('UPDATE polish_designation_state SET needs_review = 1 WHERE polish_id = ?').run(id);
+      }
+      return true;
+    })();
+    if (!saved) return fail(404, { message: 'Product not found.' });
     await writeCompletion({ actor: user.username, action: 'polish.update', code: 'POLISH_SAVED', outcome: 'success' });
     redirect(303, productPath({ id, type: product.type }));
   }
@@ -260,8 +289,8 @@ function isSafeHttpUrl(value: string): boolean {
 
 function setTags(polishId: number, form: FormData) {
   const db = getDb();
-  db.prepare('DELETE FROM polish_tags WHERE polish_id = ?').run(polishId);
-  for (const category of ['color', 'finish', 'effect']) {
+  db.prepare("DELETE FROM polish_tags WHERE polish_id = ? AND tag_id IN (SELECT id FROM tags WHERE category = 'color')").run(polishId);
+  for (const category of ['color']) {
     const newTag = String(form.get(`new-${category}`) ?? '').trim();
     const names = [...form.getAll(category).map(String), ...(newTag ? [newTag] : [])];
     for (const name of new Set(names.map((value) => value.trim()).filter(Boolean))) {

@@ -39,8 +39,8 @@
   }
 
   // A selected value stays listed, so it can be unchecked, even if no product uses it any more.
-  function menu(category: string, label: string, items: string[], selected: string[]) {
-    return { category, label, items: [...new Set([...items, ...selected])], selected };
+  function menu(category: string, label: string, items: string[], selected: string[], emptySelected?: boolean) {
+    return { category, label, items: [...new Set([...items, ...selected])], selected, emptyChoice: emptySelected !== undefined, emptySelected };
   }
 
   const filterMenus = $derived([
@@ -48,8 +48,12 @@
     menu('productLine', 'Product Line', data.options.productLines, data.filters.productLines),
     ...(data.type === 'nail_care' ? [menu('careType', 'Nail Care Type', data.options.careTypes, data.filters.careTypes)] : []),
     menu('color', 'Color', data.options.colors, data.filters.colors),
-    menu('finish', 'Finish', data.options.finishes, data.filters.finishes),
-    menu('effect', 'Effect', data.options.effects, data.filters.effects)
+    ...(data.type === 'polish' ? [
+      menu('inclusion', 'Inclusion', data.options.inclusions, data.filters.inclusions, data.filters.noInclusions),
+      menu('opacity', 'Opacity', data.options.opacities, data.filters.opacities, data.filters.noOpacity),
+      menu('effect', 'Effect', data.options.effects, data.filters.effects, data.filters.noEffects),
+      menu('review', 'Review', ['needed'], data.filters.review)
+    ] : [])
   ]);
 </script>
 
@@ -103,6 +107,7 @@
             <div class="tile-brand"><a href={`/collections/${polish.collectionId}`}>{polish.collectionName}</a></div>
           {/if}
           <div class="tile-meta">
+            {#if polish.type === 'polish' && polish.designations.needsReview}<span class="preset-tonal badge">Needs review</span>{/if}
             {#if polish.nailCareType}<span class="preset-tonal badge">{polish.nailCareType}</span>{/if}
             {#if polish.inventoryId}<span class="preset-tonal badge mono">#{polish.inventoryId}</span>{/if}
           </div>

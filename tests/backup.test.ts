@@ -69,6 +69,29 @@ describe('manual backup and offline restore', () => {
     expect((getDb().prepare('SELECT name FROM polishes WHERE id = ?').get(polishId) as { name: string }).name).toBe('Restore me');
   });
 
+  it('migrates a restored pre-designation backup on startup', async () => {
+    setup();
+    const db = getDb();
+    db.exec(`
+      DROP TABLE polish_designations;
+      DROP TABLE polish_designation_state;
+      DROP TABLE legacy_designations;
+      DROP TABLE designation_choices;
+      ALTER TABLE import_jobs DROP COLUMN format_version;
+      INSERT INTO tags(category, name) VALUES ('finish', 'jelly');
+      INSERT INTO polish_tags(polish_id, tag_id) SELECT ${polishId}, id FROM tags WHERE category = 'finish' AND name = 'jelly';
+    `);
+    const backup = await createBackup();
+    closeDb();
+    await restoreBackup(join(backupDir, backup.name));
+    const migrated = getDb();
+    expect(migrated.prepare(`SELECT c.name, s.needs_review FROM polish_designation_state s
+      JOIN designation_choices c ON c.id = s.opacity_id WHERE s.polish_id = ?`).get(polishId))
+      .toEqual({ name: 'translucent', needs_review: 1 });
+    expect(migrated.prepare('SELECT category, name FROM legacy_designations WHERE polish_id = ?').get(polishId))
+      .toEqual({ category: 'finish', name: 'jelly' });
+  });
+
   it('retains only the three newest successful archives', async () => {
     setup();
     for (let index = 0; index < 4; index += 1) {

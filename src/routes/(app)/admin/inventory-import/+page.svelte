@@ -42,8 +42,9 @@
 				<tr><td><code>collection</code></td><td>No</td><td>Existing or new collection name</td></tr>
 				<tr><td><code>product_line</code></td><td>No</td><td>Existing or new line name under the row's brand</td></tr>
 				<tr><td><code>color</code></td><td>No</td><td>Existing color tags, separated by <code>|</code></td></tr>
-				<tr><td><code>finish</code></td><td>No</td><td>Existing finish tags, separated by <code>|</code></td></tr>
-				<tr><td><code>effect</code></td><td>No</td><td>Existing effect tags, separated by <code>|</code></td></tr>
+				<tr><td><code>inclusion_types</code></td><td>No</td><td>Existing inclusion choices, separated by <code>|</code></td></tr>
+				<tr><td><code>opacity</code></td><td>No</td><td>One existing opacity choice</td></tr>
+				<tr><td><code>effects</code></td><td>No</td><td>Existing effect choices, separated by <code>|</code></td></tr>
 				<tr><td><code>notes</code></td><td>No</td><td>Shared product notes</td></tr>
 			</tbody>
 		</table>
@@ -53,6 +54,7 @@
 		Duplicate inventory IDs are errors. Unknown brands, nail-care types, and tags are errors.
 		Unknown collection names are created automatically.
 		Unknown product line names are created automatically under the row's brand.
+		Polish designation fields must be blank for nail-care products.
 	</p>
 </section>
 

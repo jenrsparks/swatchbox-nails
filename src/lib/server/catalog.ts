@@ -8,8 +8,13 @@ export type CatalogFilter = {
   productLines?: string[];
   careTypes?: string[];
   colors?: string[];
-  finishes?: string[];
+  inclusions?: string[];
+  opacities?: string[];
   effects?: string[];
+  noInclusions?: boolean;
+  noOpacity?: boolean;
+  noEffects?: boolean;
+  review?: string[];
   sort?: string;
 };
 
@@ -27,6 +32,8 @@ export interface PolishCatalogEntry {
   nailCareType: string | null;
   myRating: number | null;
   tags: { color: string[]; finish: string[]; effect: string[] };
+  designations: { inclusion: string[]; opacity: string | null; effect: string[]; needsReview: boolean; legacyPending: boolean };
+  legacyDesignations: { category: string; name: string }[];
   ratings: { userId: number; username: string; value: number; active: boolean }[];
   photos: { id: number; label: string; cover: boolean; url: string }[];
   personalNote: string;
@@ -114,17 +121,37 @@ export function getPolishes(userId: number, filter: CatalogFilter = {}) {
     clauses.push(`nct.name IN (${careTypeNames.map(() => '?').join(',')})`);
     params.push(...careTypeNames);
   }
-  for (const [category, names] of [
-    ['color', normalizedNames(filter.colors)],
-    ['finish', normalizedNames(filter.finishes)],
-    ['effect', normalizedNames(filter.effects)]
-  ] as const) {
+  for (const [category, names] of [['color', normalizedNames(filter.colors)]] as const) {
     if (!names.length) continue;
     clauses.push(`EXISTS (
       SELECT 1 FROM polish_tags ptag JOIN tags t ON t.id = ptag.tag_id
       WHERE ptag.polish_id = p.id AND t.category = ? AND t.name IN (${names.map(() => '?').join(',')})
     )`);
     params.push(category, ...names);
+  }
+  for (const [category, names, includeEmpty] of [
+    ['inclusion', normalizedNames(filter.inclusions), filter.noInclusions],
+    ['opacity', normalizedNames(filter.opacities), filter.noOpacity],
+    ['effect', normalizedNames(filter.effects), filter.noEffects]
+  ] as const) {
+    if (!names.length && !includeEmpty) continue;
+    const match = category === 'opacity'
+      ? 'EXISTS (SELECT 1 FROM polish_designation_state ds JOIN designation_choices dc ON dc.id = ds.opacity_id WHERE ds.polish_id = p.id AND dc.name IN ('
+      : 'EXISTS (SELECT 1 FROM polish_designations pd JOIN designation_choices dc ON dc.id = pd.choice_id WHERE pd.polish_id = p.id AND dc.category = ? AND dc.name IN (';
+    const empty = category === 'opacity'
+      ? 'NOT EXISTS (SELECT 1 FROM polish_designation_state ds WHERE ds.polish_id = p.id AND ds.opacity_id IS NOT NULL)'
+      : `NOT EXISTS (SELECT 1 FROM polish_designations pd JOIN designation_choices dc ON dc.id = pd.choice_id WHERE pd.polish_id = p.id AND dc.category = '${category}')`;
+    const alternatives: string[] = [];
+    if (names.length) {
+      alternatives.push(`${match}${names.map(() => '?').join(',')}))`);
+      if (category !== 'opacity') params.push(category);
+      params.push(...names);
+    }
+    if (includeEmpty) alternatives.push(empty);
+    clauses.push(`(${alternatives.join(' OR ')})`);
+  }
+  if (filter.review?.includes('needed')) {
+    clauses.push('EXISTS (SELECT 1 FROM polish_designation_state WHERE polish_id = p.id AND needs_review = 1)');
   }
 
   const orderBy: Record<string, string> = {
@@ -148,7 +175,7 @@ export function getPolishes(userId: number, filter: CatalogFilter = {}) {
     LEFT JOIN ratings my_rating ON my_rating.polish_id = p.id AND my_rating.user_id = ?
     ${where}
     ORDER BY ${order}
-  `).all(...params) as Omit<PolishCatalogEntry, 'tags' | 'ratings' | 'photos' | 'personalNote'>[];
+  `).all(...params) as Omit<PolishCatalogEntry, 'tags' | 'ratings' | 'photos' | 'personalNote' | 'designations' | 'legacyDesignations'>[];
 
   const tagRows = db.prepare(`
     SELECT pt.polish_id, t.category, t.name FROM polish_tags pt
@@ -161,14 +188,29 @@ export function getPolishes(userId: number, filter: CatalogFilter = {}) {
     .all() as { id: number; polish_id: number; label: string; is_cover: number }[];
   const ownNotes = db.prepare('SELECT polish_id, note FROM personal_notes WHERE user_id = ?')
     .all(userId) as { polish_id: number; note: string }[];
+  const states = db.prepare(`SELECT s.polish_id, s.needs_review, s.legacy_pending, c.name AS opacity
+    FROM polish_designation_state s LEFT JOIN designation_choices c ON c.id = s.opacity_id`).all() as
+    { polish_id: number; needs_review: number; legacy_pending: number; opacity: string | null }[];
+  const choices = db.prepare(`SELECT pd.polish_id, c.category, c.name FROM polish_designations pd
+    JOIN designation_choices c ON c.id = pd.choice_id`).all() as { polish_id: number; category: string; name: string }[];
+  const legacy = db.prepare('SELECT polish_id, category, name FROM legacy_designations ORDER BY category, name COLLATE NOCASE')
+    .all() as { polish_id: number; category: string; name: string }[];
 
   return polishes.map((polish): PolishCatalogEntry => {
     const id = polish.id;
     const tags = { color: [] as string[], finish: [] as string[], effect: [] as string[] };
     for (const tag of tagRows) if (tag.polish_id === id) tags[tag.category as keyof typeof tags].push(tag.name);
+    const state = states.find((item) => item.polish_id === id);
     return {
       ...polish,
       tags,
+      designations: {
+        opacity: state?.opacity ?? null,
+        inclusion: choices.filter((item) => item.polish_id === id && item.category === 'inclusion').map((item) => item.name),
+        effect: choices.filter((item) => item.polish_id === id && item.category === 'effect').map((item) => item.name),
+        needsReview: Boolean(state?.needs_review), legacyPending: Boolean(state?.legacy_pending)
+      },
+      legacyDesignations: legacy.filter((item) => item.polish_id === id).map(({ category, name }) => ({ category, name })),
       ratings: ratingRows.filter((rating) => rating.polish_id === id).map((rating) => ({
         userId: rating.user_id, username: rating.username, value: rating.value, active: Boolean(rating.active)
       })),
@@ -200,7 +242,8 @@ export function getTaxonomy() {
       SELECT t.id, t.name, COUNT(p.id) AS productCount FROM nail_care_types t
       LEFT JOIN polishes p ON p.nail_care_type_id = t.id GROUP BY t.id ORDER BY t.name COLLATE NOCASE
     `).all() as { id: number; name: string; productCount: number }[],
-    tags: db.prepare('SELECT id, category, name FROM tags ORDER BY category, name COLLATE NOCASE').all() as { id: number; category: string; name: string }[]
+    tags: db.prepare('SELECT id, category, name FROM tags ORDER BY category, name COLLATE NOCASE').all() as { id: number; category: string; name: string }[],
+    designations: db.prepare('SELECT id, category, name FROM designation_choices ORDER BY name COLLATE NOCASE').all() as { id: number; category: 'inclusion' | 'opacity' | 'effect'; name: string }[]
   };
 }
 
@@ -222,13 +265,22 @@ export function getFilterOptions(type: ProductType) {
     WHERE p.type = ? ORDER BY t.name COLLATE NOCASE
   `).all(type) as { category: string; name: string }[];
   const tagNames = (category: string) => tags.filter((tag) => tag.category === category).map((tag) => tag.name);
+  const used = db.prepare(`
+    SELECT DISTINCT c.category, c.name FROM designation_choices c
+    JOIN polish_designations pd ON pd.choice_id = c.id JOIN polishes p ON p.id = pd.polish_id WHERE p.type = ?
+    UNION SELECT DISTINCT c.category, c.name FROM designation_choices c
+    JOIN polish_designation_state s ON s.opacity_id = c.id JOIN polishes p ON p.id = s.polish_id WHERE p.type = ?
+    ORDER BY 2 COLLATE NOCASE
+  `).all(type, type) as { category: string; name: string }[];
+  const choices = (category: string) => used.filter((item) => item.category === category).map((item) => item.name);
   return {
     brands: brands.map((brand) => brand.name),
     productLines: productLines.map((line) => line.name),
     careTypes: getTaxonomy().nailCareTypes.map((careType) => careType.name),
     colors: tagNames('color'),
-    finishes: tagNames('finish'),
-    effects: tagNames('effect')
+    inclusions: choices('inclusion'),
+    opacities: choices('opacity'),
+    effects: choices('effect')
   };
 }
 
